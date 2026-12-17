@@ -1,6 +1,6 @@
 /* zcode-workflow
-description: 通用专家团设计流水线：澄清需求 → 并行方案 → 选型 → 设计文档 → 独立评审 → 可选 UI 设计。
-whenToUse: 需求还比较模糊，或需要从几个方向里选定一个并形成可评审设计文档时使用；纯代码实现用 team-dev。
+description: 通用专家团设计流水线：澄清需求 → 并行方案 → 选型 → 设计文档 → 独立评审 → 可选 UI 设计与视觉验收。
+whenToUse: 需求还比较模糊，或需要从几个方向里选定一个并形成可评审设计文档时使用；涉及界面的想法加 ui=true，会做独立视觉验收；纯代码实现用 team-dev。
 args:
   answers:
     type: string
@@ -90,6 +90,28 @@ interface UiSpec {
   openQuestions: string[];
 }
 
+interface UiCheck {
+  /** 验收项，对应 spec 的 AC 编号、断点或状态名。 */
+  item: string;
+  /** PASS 只在有证据时给出；无法验证写 NO-GATE。 */
+  result: "PASS" | "FAIL" | "NO-GATE";
+  /** 证据：截图路径、测量值或命令输出。 */
+  evidence: string;
+}
+
+interface UiVerdict {
+  /** 总判定。 */
+  gate: "PASS" | "FAIL" | "NO-GATE";
+  /** 逐项验收结果。 */
+  checks: UiCheck[];
+  /** 截图路径。 */
+  screenshots: string[];
+  /** 必须修的问题。 */
+  issues: ReviewFinding[];
+  /** 无法验证的部分。 */
+  notCovered: string[];
+}
+
 interface ReviewFinding {
   /** 文档位置或章节。 */
   where: string;
@@ -129,6 +151,10 @@ interface DesignReport {
   uiSpecPath: string;
   /** HTML 原型路径；没有时为空。 */
   uiPrototypePath: string;
+  /** UI 视觉验收结论；未跑 UI 阶段为 NOT_RUN。 */
+  uiGate: "PASS" | "FAIL" | "NO-GATE" | "NOT_RUN";
+  /** UI 验收截图路径。 */
+  uiScreenshots: string[];
   /** 设计评审发现。 */
   findings: Finding[];
   /** 实际执行并决定了结果的检查。 */
@@ -193,13 +219,17 @@ const uiRole = [
   "先读设计系统、组件库、token 与现有页面；不要另造视觉语言。",
   "输出信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单。",
   "需要原型时加载 design skill，产出 HTML 原型到 docs/design/ui/<feature>/；原型不接真实数据。",
+  "原型必须做视觉自检：至少确认 390、768、1024、1440 四个宽度无整页横向滚动，并检查空/加载/错误/无权限等关键状态；浏览器或工具不可用时标记 NO-GATE，不得写成通过。",
   "不改生产代码；目标仓库已有设计系统与规范时，以仓库约定为准。",
 ].join("\n") + "\n" + rulesRole;
 
-const uiReviewerRole = [
-  "你是独立的 UI 设计评审员，只读，禁止修改文件。",
-  "检查页面结构、流程完整性、状态矩阵、响应式、可访问性、组件与 token 一致性、验收清单。",
-  "每条问题给位置、影响与证据；没有问题时说明已核查范围。",
+const uiVisualReviewerRole = [
+  "你是独立的 UI 视觉验收员，只读；不修改 spec、HTML 或生产代码，截图写入原型目录的 screenshots/ 是允许的验收产物。",
+  "必须用真实浏览器渲染原型，不能只看静态代码；按 spec 的验收清单逐项判定。",
+  "断点至少覆盖 390、768、1024、1440，检查 document.documentElement.scrollWidth <= window.innerWidth；关键状态覆盖空、加载、输入非法、求值错误、无权限、网络错误、离线、限流。",
+  "键盘焦点、可访问性与关键交互必须实测；自动化无法验证的项写 NO-GATE，不得写 PASS。",
+  "结论三态：PASS 只在所有检查项都有证据时给出；任何缺陷给 FAIL；浏览器或工具不可用给 NO-GATE。",
+  "每条问题给 where、problem、evidence、severity；截图路径写进 screenshots。",
 ].join("\n") + "\n" + rulesRole;
 
 phase("澄清需求与约束");
@@ -246,6 +276,8 @@ if (brief.blockingQuestions.length > 0) {
     designDocPath: "",
     uiSpecPath: "",
     uiPrototypePath: "",
+    uiGate: "NOT_RUN",
+    uiScreenshots: [],
     findings: [],
     verified: ["需求简报由独立分析师完成，已区分 blocking 与 non-blocking"],
     notCovered: ["尚未生成方案与设计文档；等 blocking 问题回答后重新运行"],
@@ -320,8 +352,10 @@ report({
 let uiSpecPath = "";
 let uiPrototypePath = "";
 let uiSummary = "";
+let uiGate: "PASS" | "FAIL" | "NO-GATE" | "NOT_RUN" = "NOT_RUN";
+let uiScreenshots: string[] = [];
 if (wantUi) {
-  phase("UI 设计与评审");
+  phase("UI 设计与视觉验收");
   const uiDesigner = agent("UI 设计师", uiRole);
   const uiSpec = await uiDesigner.ask<UiSpec>(
     `想法：${idea}\n需求简报：${JSON.stringify(brief)}\n选定方案：${JSON.stringify(chosen)}\n设计文档：${designDoc.path}\n\n请先读目标仓库的设计系统、组件库与现有页面，再输出 UI 设计说明：信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单。需要原型时加载 design skill，产出 HTML 原型。不要改生产代码。返回 specPath、prototypePath、summary 与 openQuestions。`,
@@ -329,19 +363,22 @@ if (wantUi) {
   uiSpecPath = uiSpec.specPath;
   uiPrototypePath = uiSpec.prototypePath;
   uiSummary = uiSpec.summary;
-  const uiReviewer = agent("UI 设计评审员", uiReviewerRole);
-  let uiFindings = await uiReviewer.ask<ReviewFinding[]>(
-    `请只读评审 UI 设计说明 ${uiSpecPath} 与原型 ${uiPrototypePath === "" ? "（无）" : uiPrototypePath}。检查流程完整性、状态矩阵、响应式、可访问性、组件与 token 一致性、验收清单。每条给 where、problem、evidence、severity；没有问题时返回空数组。不要修改文件。`,
+
+  const uiReviewer = agent("UI 视觉验收员", uiVisualReviewerRole);
+  let verdict = await uiReviewer.ask<UiVerdict>(
+    `请对 UI 交付做独立视觉验收。\n设计说明：${uiSpecPath}\n原型：${uiPrototypePath === "" ? "（未产出，直接给 NO-GATE）" : uiPrototypePath}\n\n按 spec 的验收清单逐项判定：断点 390/768/1024/1440 是否无整页横向滚动；空、加载、输入非法、求值错误、无权限、网络错误、离线、限流状态是否可切换且表现正确；键盘焦点与可访问性是否实测。\n只读，不修改 spec、HTML 或生产代码；截图写入原型目录的 screenshots/。返回 gate、checks、screenshots、issues、notCovered。`,
   );
-  for (let round = 1; round <= 2 && uiFindings.length > 0; round += 1) {
+  for (let round = 1; round <= 2 && verdict.gate === "FAIL"; round += 1) {
     await uiDesigner.ask(
-      `UI 评审发现以下问题，请逐条修正设计说明与原型，不要改生产代码：\n${JSON.stringify(uiFindings)}`,
+      `UI 视觉验收 FAIL。请逐条修复设计说明与原型，不要改生产代码：\n${JSON.stringify(verdict.issues)}\n验收项：${JSON.stringify(verdict.checks)}`,
     );
-    uiFindings = await uiReviewer.ask<ReviewFinding[]>(
-      `设计已按意见修正。请复查 ${uiSpecPath} 与原型 ${uiPrototypePath === "" ? "（无）" : uiPrototypePath}，确认问题是否消除，并检查是否引入新问题。仍只读。`,
+    verdict = await uiReviewer.ask<UiVerdict>(
+      `设计已按意见修复。请重新做视觉验收，确认问题是否消除，并检查是否引入新问题。仍只读。返回 gate、checks、screenshots、issues、notCovered。`,
     );
   }
-  for (const finding of uiFindings) {
+  uiGate = verdict.gate;
+  uiScreenshots = verdict.screenshots;
+  for (const finding of verdict.issues) {
     designFindings.push({
       where: finding.where,
       what: finding.problem,
@@ -354,7 +391,10 @@ if (wantUi) {
     phase: "ui",
     specPath: uiSpecPath,
     prototypePath: uiPrototypePath,
-    remainingFindings: uiFindings.length,
+    gate: uiGate,
+    checks: verdict.checks.length,
+    screenshots: uiScreenshots.length,
+    notCovered: verdict.notCovered,
   });
 }
 
@@ -379,17 +419,21 @@ if (wantUi && uiSpecPath !== "") {
 }
 
 const blockingFindings = designFindings.filter((finding) => finding.severity === "high");
+const uiConclusion =
+  wantUi && uiGate !== "NOT_RUN"
+    ? ` UI 视觉验收：${uiGate}${uiScreenshots.length > 0 ? `（${uiScreenshots.length} 张截图）` : ""}。`
+    : "";
 const conclusion =
   blockingFindings.length === 0
-    ? `已选定「${chosen.name}」并形成设计文档 ${designDoc.path}${wantUi && uiSpecPath !== "" ? `，UI 设计说明在 ${uiSpecPath}` : ""}。`
-    : `已形成设计文档 ${designDoc.path}，但仍有 ${blockingFindings.length} 条高严重度评审问题未消除。`;
+    ? `已选定「${chosen.name}」并形成设计文档 ${designDoc.path}${wantUi && uiSpecPath !== "" ? `，UI 设计说明在 ${uiSpecPath}` : ""}。${uiConclusion}`
+    : `已形成设计文档 ${designDoc.path}，但仍有 ${blockingFindings.length} 条高严重度评审问题未消除。${uiConclusion}`;
 const verified = [
   "需求简报由独立分析师完成",
   "方案由多个独立规划视角并行提出，并由独立评委选型",
   "设计文档由独立评审员审查，修正后复查",
 ];
-if (wantUi) {
-  verified.push("UI 设计说明由独立 UI 评审员审查");
+if (wantUi && uiGate === "PASS") {
+  verified.push("UI 视觉验收由独立验收员在真实浏览器中执行，结论 PASS");
 }
 const notCovered = [
   "设计文档尚未进入实现，没有代码、测试或运行验证",
@@ -397,6 +441,10 @@ const notCovered = [
 ];
 if (!wantUi) {
   notCovered.push("未执行 UI/UX 设计阶段（ui=false）");
+} else if (uiGate === "NO-GATE" || uiGate === "NOT_RUN") {
+  notCovered.push("UI 视觉验收未完成或无法执行，需人工在浏览器中复核");
+} else if (uiGate === "FAIL") {
+  notCovered.push("UI 视觉验收为 FAIL，修复后需重新验收");
 }
 const finalReport: DesignReport = {
   status: "completed",
@@ -406,6 +454,8 @@ const finalReport: DesignReport = {
   designDocPath: designDoc.path,
   uiSpecPath,
   uiPrototypePath,
+  uiGate,
+  uiScreenshots,
   findings: designFindings,
   verified,
   notCovered,

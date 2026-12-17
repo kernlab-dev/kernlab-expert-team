@@ -1,6 +1,6 @@
 # expert-team
 
-ZCode 通用专家团：11 个子代理、2 条固定流水线（开发 / 设计）、5 个斜杠命令。
+ZCode 通用专家团：12 个子代理、2 条固定流水线（开发 / 设计）、5 个斜杠命令。
 
 源码是本仓库，运行时安装到 `~/.zcode`，所以在任意工作区都能用。安装副本不要手改，改仓库后重新安装。
 
@@ -37,6 +37,7 @@ ZCode 通用专家团：11 个子代理、2 条固定流水线（开发 / 设计
 | `team-requirements-analyst` | 只读 | 把模糊想法澄清成需求简报：目标、非目标、假设、开放问题 |
 | `team-design-writer` | 文档可写 | 按 `ARCH-001` 写设计文档 / ADR |
 | `team-ui-designer` | 文档与原型可写 | 页面结构、交互、状态矩阵、可访问性、组件与 token、HTML 原型 |
+| `team-ui-reviewer` | 只读（截图例外） | 真实浏览器多断点视觉验收，输出 PASS/FAIL/NO-GATE 与截图证据 |
 
 只读角色在 frontmatter 里禁用 `Write`、`Edit`；`Bash` 仍保留给 `git`、`rg` 等只读命令，角色提示词里明确禁止写文件和破坏性测试。
 
@@ -110,7 +111,7 @@ CreateWorkflow saved: { name: "team-dev", args: { task: "..." } }
 CreateWorkflow saved: { name: "team-design", args: { idea: "...", ui: true } }
 ```
 
-`team-design` 参数：`idea`（必填）、`answers`（上一轮澄清回答）、`scope`、`maxOptions`（2–3）、`ui`（是否加 UI 阶段）。如果 blocking 问题没回答，流水线会先停在澄清卡片，不会硬编需求。
+`team-design` 参数：`idea`（必填）、`answers`（上一轮澄清回答）、`scope`、`maxOptions`（2–3）、`ui`（是否加 UI 阶段）。`ui=true` 时会依次做 UI 设计、独立视觉验收和修复循环；如果 blocking 问题没回答，流水线可能带着明确默认继续，并把待确认项写进设计文档的开放问题。
 
 ### UI/UX 设计
 
@@ -119,6 +120,8 @@ CreateWorkflow saved: { name: "team-design", args: { idea: "...", ui: true } }
 ```
 
 `team-ui-designer` 先读设计系统与组件库，输出页面结构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型；需要时用 `design` skill 产出 HTML 原型，不改生产代码。
+
+独立视觉验收由 `team-ui-reviewer` 执行：真实浏览器在 390/768/1024/1440 渲染原型，检查状态矩阵、键盘与可访问性，输出 **PASS / FAIL / NO-GATE** 和截图证据。NO-GATE 不算通过，必须明确列出未验证项。
 
 ### 只做方案
 
