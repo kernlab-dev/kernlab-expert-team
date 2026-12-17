@@ -10,6 +10,8 @@
   "scripts": {
     "install-zcode": "node install.mjs",
     "check": "node install.mjs --check",
-    "uninstall": "node install.mjs --uninstall"
+    "uninstall": "node install.mjs --uninstall",
+    "validate": "node scripts/validate.mjs",
+    "archive": "git archive --format=tar.gz --prefix=expert-team/ -o expert-team.tar.gz HEAD"
   }
 }

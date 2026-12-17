@@ -1,0 +1,58 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate
+        run: |
+          node --check install.mjs
+          node scripts/validate.mjs
+
+      - name: Build archive
+        run: |
+          git archive --format=tar.gz --prefix=expert-team/ -o expert-team.tar.gz HEAD
+          tar -tzf expert-team.tar.gz | grep -q '^expert-team/install.mjs$'
+          if tar -tzf expert-team.tar.gz | grep -q '^expert-team/verification/'; then
+            echo "verification/ must not be in the release archive" >&2
+            exit 1
+          fi
+          ls -lh expert-team.tar.gz
+
+      - name: Upload workflow artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: expert-team
+          path: expert-team.tar.gz
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" expert-team.tar.gz --clobber
+          else
+            gh release create "$TAG" expert-team.tar.gz --title "$TAG" --generate-notes
+          fi

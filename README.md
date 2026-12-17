@@ -186,6 +186,23 @@ Remove-Item -Recurse -Force $tmp
 - 组织规范快照默认从本地 `../.github/standards` 或 `KERNLAB_STANDARDS_DIR` 同步；没有快照时只安装团队基线，角色会注明「组织规范未安装」。
 - 当前版本：`v0.1.0`。
 
+## CI 发布
+
+推送 `v*` tag 会触发 `.github/workflows/release.yml`：
+
+1. 校验代理、命令、workflow 结构与 `install.mjs` 语法；
+2. 构建 `expert-team.tar.gz`，确认包含 `install.mjs` 且不包含 `verification/`；
+3. 创建或更新 GitHub Release，资产名固定为 `expert-team.tar.gz`。
+
+手动触发（Actions → release → Run workflow）只构建并上传 workflow artifact，不创建 Release，便于先验证流水线。
+
+发布新版本：
+
+```bash
+git tag -a v0.1.1 -m "v0.1.1"
+git push origin v0.1.1
+```
+
 ## 维护
 
 1. 修改本仓库中的代理、workflow 或命令。
