@@ -2,22 +2,22 @@
 description: 通用专家团并行开发流水线：侦察 → 方案与独立评审 → 并行实现与逐项复核 → 构建/测试门禁 → 安全与性能审计 → 文档与交付报告。
 whenToUse: 需要在任意仓库里按固定专家团流程完成一个开发或修复任务，并要求方案评审、并行实现、机械门禁和审计结论时使用；不用于纯问答、单文件小改或只做代码评审。
 args:
-  task:
-    type: string
-    description: 要开发的功能或要修复的问题，写清楚验收目标。
-    required: true
-  scope:
-    type: string
-    description: 聚焦的路径或模块，留空表示整个仓库。
-    default: ""
   maxItems:
     type: number
     description: 最多拆成几个并行工作项，1 到 8，默认 5。
     default: 5
+  scope:
+    type: string
+    description: 聚焦的路径或模块，留空表示整个仓库。
+    default: ""
   stack:
     type: string
     description: 强制指定门禁技术栈，可选 auto、go、dotnet、node、php、python；默认 auto 由侦察员判断。
     default: auto
+  task:
+    type: string
+    description: 要开发的功能或要修复的问题，写清楚验收目标。
+    required: true
 */
 interface Survey {
   /** 主要技术栈，根据仓库根实际文件判断。 */
