@@ -1,6 +1,6 @@
 # expert-team
 
-ZCode 通用专家团：8 个子代理、1 条固定并行开发流水线、3 个斜杠命令。
+ZCode 通用专家团：11 个子代理、2 条固定流水线（开发 / 设计）、5 个斜杠命令。
 
 源码是本仓库，运行时安装到 `~/.zcode`，所以在任意工作区都能用。安装副本不要手改，改仓库后重新安装。
 
@@ -34,6 +34,9 @@ ZCode 通用专家团：8 个子代理、1 条固定并行开发流水线、3 �
 | `team-docs-writer` | 文档可写 | README、接口文档、变更说明、必要注释 |
 | `team-security-auditor` | 只读 | 鉴权越权、注入、敏感信息、依赖与配置 |
 | `team-perf-analyst` | 只读 | 复杂度、N+1、锁竞争、内存与 IO |
+| `team-requirements-analyst` | 只读 | 把模糊想法澄清成需求简报：目标、非目标、假设、开放问题 |
+| `team-design-writer` | 文档可写 | 按 `ARCH-001` 写设计文档 / ADR |
+| `team-ui-designer` | 文档与原型可写 | 页面结构、交互、状态矩阵、可访问性、组件与 token、HTML 原型 |
 
 只读角色在 frontmatter 里禁用 `Write`、`Edit`；`Bash` 仍保留给 `git`、`rg` 等只读命令，角色提示词里明确禁止写文件和破坏性测试。
 
@@ -93,6 +96,30 @@ CreateWorkflow saved: { name: "team-dev", args: { task: "..." } }
 | `maxItems` | number | 5 | 最多拆成几个并行工作项，1 到 8 |
 | `stack` | string | `auto` | 强制门禁栈：`auto`、`go`、`dotnet`、`node`、`php`、`python` |
 
+### 从模糊想法到设计文档
+
+```text
+/team:discover 我想给运维做一个告警收敛的东西，但还没想清楚
+```
+
+流程：`team-requirements-analyst` 一次问 3–5 个关键问题 → 2–3 个 `team-planner` 并行提方向 → 独立评委选型 → `team-design-writer` 写设计文档 → `team-code-reviewer` 独立评审；涉及界面时自动加 `team-ui-designer`。
+
+也可以用固定流水线：
+
+```text
+CreateWorkflow saved: { name: "team-design", args: { idea: "...", ui: true } }
+```
+
+`team-design` 参数：`idea`（必填）、`answers`（上一轮澄清回答）、`scope`、`maxOptions`（2–3）、`ui`（是否加 UI 阶段）。如果 blocking 问题没回答，流水线会先停在澄清卡片，不会硬编需求。
+
+### UI/UX 设计
+
+```text
+/team:ui 订单详情页增加批量导出，需要空/加载/错误/无权限状态
+```
+
+`team-ui-designer` 先读设计系统与组件库，输出页面结构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型；需要时用 `design` skill 产出 HTML 原型，不改生产代码。
+
 ### 只做方案
 
 ```text
@@ -121,6 +148,8 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 
 - 子代理共享同一个工作区。并行工作项的 `scope` 必须不重叠，规划师负责保证；无法拆开的项标 `independent=false` 串行执行。
 - 开发子代理不执行 `git commit`、`git push` 或分支操作。
+- 设计 / UI 角色只写文档与原型，不改生产代码；UI 原型不接真实数据，也不替代实现。
+- 设计流水线不做机械门禁，结论是设计文档 + 独立评审，不冒充实现或测试验证。
 - 门禁命令按技术栈固定：Go（`go build`、`go test`）、.NET（`dotnet build`、`dotnet test`）、Node（pnpm/npm/yarn 的 build/test）、Python（`pytest`）、PHP（`php -l` 改动文件）。其他栈会明确标记为「未覆盖」。
 
 ## 维护

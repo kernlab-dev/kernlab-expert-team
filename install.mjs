@@ -26,7 +26,7 @@ const mode = flags.has("--uninstall") ? "uninstall" : flags.has("--check") ? "ch
 
 const agentSource = join(repoRoot, "agents");
 const commandSource = join(repoRoot, "commands", "team");
-const workflowSource = join(repoRoot, "workflows", "team-dev.dwf.ts");
+const workflowSourceDir = join(repoRoot, "workflows");
 const teamStandardsSource = join(repoRoot, "standards");
 const orgStandardsDest = join(installRoot, "org-standards");
 
@@ -90,6 +90,7 @@ const agentFiles = readdirSync(agentSource).filter(
   (name) => name.startsWith("team-") && name.endsWith(".md"),
 );
 const commandFiles = readdirSync(commandSource).filter((name) => name.endsWith(".md"));
+const workflowFiles = readdirSync(workflowSourceDir).filter((name) => name.endsWith(".dwf.ts"));
 const teamStandardFiles = readdirSync(teamStandardsSource).filter((name) => name.endsWith(".md"));
 
 const targets = [
@@ -98,11 +99,11 @@ const targets = [
     dest: join(zcodeRoot, "agents", name),
     transform: render,
   })),
-  {
-    src: workflowSource,
-    dest: join(zcodeRoot, "workflows", "team-dev.dwf.ts"),
+  ...workflowFiles.map((name) => ({
+    src: join(workflowSourceDir, name),
+    dest: join(zcodeRoot, "workflows", name),
     transform: render,
-  },
+  })),
   ...commandFiles.map((name) => ({
     src: join(commandSource, name),
     dest: join(zcodeRoot, "commands", "team", name),

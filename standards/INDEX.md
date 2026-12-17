@@ -35,6 +35,9 @@
 | `team-docs-writer` | `core/documentation.md` | 无 |
 | `team-security-auditor` | `core/security.md`、`core/development.md`（DEV-008） | 按技术栈选读 |
 | `team-perf-analyst` | `core/performance.md`、`core/development.md`（DEV-003、DEV-008） | 按技术栈选读 |
+| `team-requirements-analyst` | `core/architecture.md`、`core/development.md`、`core/review.md`、`core/documentation.md` | 按技术栈选读 |
+| `team-design-writer` | `core/architecture.md`、`core/documentation.md`、`core/review.md` | 按技术栈选读 |
+| `team-ui-designer` | `core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
 
 ## 4. 读取方式
 
