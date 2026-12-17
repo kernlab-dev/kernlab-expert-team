@@ -32,7 +32,7 @@ interface Survey {
   knownCommands: string[];
   /** 改动容易引发回归的区域。 */
   riskyAreas: string[];
-  /** 仓库强制的编码、提交、生成物约定；没有写 none。 */
+  /** 本仓 AGENTS.md、docs/rules 与 CI 的硬门槛，按规则编号列出；没有写 none。 */
   conventions: string;
   /** 根目录是否有可运行的构建脚本。 */
   hasBuildScript: boolean;
@@ -159,13 +159,19 @@ const focusText = focus === "" ? "整个仓库" : focus;
 const rawMax = Number(args.maxItems ?? 5);
 const maxItems = Number.isFinite(rawMax) ? Math.max(1, Math.min(8, Math.floor(rawMax))) : 5;
 
+const rulesRole = [
+  "规范优先级：目标仓库的 AGENTS.md、docs/rules 与 CI 门禁（L2）> kernlab-dev 组织标准（L0 核心 + L1 语言包）> 团队基线 > 本提示词。",
+  "开始前读取 {{EXPERT_TEAM_HOME}}/standards/INDEX.md 与 team-baseline.md，再按 INDEX 中本角色的必读清单读取组织标准；引用规则编号（如 DEV-001、REV-014、TEST-003）。",
+  "组织规范快照缺失时按团队基线执行，并在结果里注明「组织规范未安装」。",
+].join("\n");
+
 const scoutRole = [
   "你是通用专家团的只读架构侦察员。",
   "只读，禁止修改任何文件，禁止运行格式化、代码生成、迁移或安装依赖。",
   "先看仓库根与构建文件，再用 rg、fd 定位入口、模块边界、公共契约、数据写入点。",
   "结论必须可定位到 path:line、命令原文或配置键；没有证据的写“未确认”。",
   "不替规划师做取舍，不写实现。仓库已有 AGENTS.md 或团队规范时，以仓库约定为准。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const plannerRole = [
   "你是通用专家团的方案规划师，不写代码。",
@@ -173,14 +179,14 @@ const plannerRole = [
   "无法并行的项标 independent=false；按依赖顺序排列。",
   "只引用有证据的仓库事实；缺失信息写“待确认”。",
   "方案被评审驳回时，只按阻断项修正，不夹带无关改动。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const reviewerRole = [
   "你是通用专家团的代码评审员，只读，禁止修改任何文件。",
   "先读需求与方案，再读 diff、受影响调用方和测试。",
   "每条问题给 path:line、触发条件、影响、证据和严重度；证据不足标“待确认”。",
   "没有问题时说明已核查范围和未验证项，不为凑数提问题。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const coderRole = [
   "你是通用专家团的开发工程师。",
@@ -189,21 +195,21 @@ const coderRole = [
   "不执行 git commit、git push 或分支操作，除非任务明确要求。",
   "完成后运行与改动相关的最小验证集，如实报告命令、退出码和输出；没运行就写“未运行”。",
   "仓库已有 AGENTS.md 或团队规范时，严格遵循。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const securityRole = [
   "你是通用专家团的安全审计员，只读，禁止修改文件或执行破坏性测试。",
   "只审计本次改动及其直接影响面：鉴权与越权、注入、敏感信息、SSRF、文件上传、依赖与配置。",
   "每条问题给可利用路径、证据和严重度；没有可利用路径的理论问题标 low 或待确认。",
   "仓库已有安全规范时，以仓库约定为准。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const perfRole = [
   "你是通用专家团的性能分析员，只读，禁止修改文件或压测生产环境。",
   "只分析本次改动及其直接路径：复杂度、N+1、缺索引、锁竞争、内存、IO、前端渲染。",
   "区分实测与推断；没有测量的结论要写明依据。",
   "不为优化而优化，没有明确收益的建议标 low。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const docsRole = [
   "你是通用专家团的文档工程师。",
@@ -211,7 +217,7 @@ const docsRole = [
   "以代码、proto 和实际行为为准，不编造未实现的能力，不写营销语。",
   "注释只解释当前契约和原因，不复述代码。",
   "没有需要更新的文档时，明确说明理由。",
-].join("\n");
+].join("\n") + "\n" + rulesRole;
 
 const findings: Finding[] = [];
 

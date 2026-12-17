@@ -14,6 +14,14 @@ ZCode 通用专家团：8 个子代理、1 条固定并行开发流水线、3 �
   - 目标仓库已有专用代理或规范时，以仓库约定为准；本团队只做通用编排。
 - 安装范围是用户级（全局），所有工作区共享。
 
+## 组织规范（单一正源）
+
+- 组织标准正典是 `kernlab-dev/.github/standards`（L0 核心 + L1 语言包），本仓库不复制条文。
+- 安装器从本地克隆同步快照到 `~/.zcode/expert-team/org-standards/`；默认查找仓库同级的 `../.github/standards`，也可以用 `KERNLAB_STANDARDS_DIR` 指定。
+- 规则优先级：仓库 `AGENTS.md`、`docs/rules`、CI 门禁（L2）> 组织 L1 语言包 > L0 核心 > 团队基线 > 角色提示词。
+- `standards/team-baseline.md` 只写组织标准未覆盖的流程纪律：证据、范围、评审三态、P0–P3、测试底线、安全与性能底线；技术条文一律引用规则编号。
+- 8 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
+
 ## 组成
 
 | 子代理 | 权限 | 职责 |
@@ -45,7 +53,11 @@ node install.mjs --uninstall
 ~/.zcode/agents/team-*.md
 ~/.zcode/workflows/team-dev.dwf.ts
 ~/.zcode/commands/team/*.md
+~/.zcode/expert-team/standards/{INDEX.md,team-baseline.md}
+~/.zcode/expert-team/org-standards/        # 组织标准快照
 ```
+
+安装器会把 `{{EXPERT_TEAM_HOME}}` 渲染成当前机器的绝对路径；`node install.mjs --check` 校验的是渲染后的内容，因此仓库可以跨机器使用。
 
 安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。
 
