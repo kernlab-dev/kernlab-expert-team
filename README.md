@@ -4,6 +4,64 @@ ZCode 通用专家团：12 个子代理、2 条固定流水线（开发 / 设计
 
 源码是本仓库，运行时安装到 `~/.zcode`，所以在任意工作区都能用。安装副本不要手改，改仓库后重新安装。
 
+## 快速安装
+
+前置：Node.js 20+；ZCode 已安装。仓库公开时可直接下载 Release；private 时用 `gh release download` 或 `git clone`。
+
+### 方式 A：让 Agent 安装（推荐）
+
+把下面这段直接发给 Agent：
+
+```text
+请安装 ZCode 通用专家团：
+1. 下载 https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz 到临时目录并解压；
+2. 运行 node expert-team/install.mjs；
+3. 运行 node expert-team/install.mjs --check，确认 21 个文件 0 漂移；
+4. 告诉我安装结果，并提醒我重启 ZCode。
+如果仓库是 private，先用 gh release download <tag> --pattern expert-team.tar.gz --dir <临时目录> 下载，或 git clone 后执行 node install.mjs。
+```
+
+### 方式 B：公开仓库一键安装（bash）
+
+```bash
+tmp="$(mktemp -d)"
+curl -fsSL https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz | tar -xz -C "$tmp"
+node "$tmp/expert-team/install.mjs"
+node "$tmp/expert-team/install.mjs" --check
+rm -rf "$tmp"
+```
+
+PowerShell：
+
+```powershell
+$tmp = Join-Path $env:TEMP ("expert-team-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $tmp | Out-Null
+Invoke-WebRequest -Uri "https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz" -OutFile "$tmp\expert-team.tar.gz"
+tar -xzf "$tmp\expert-team.tar.gz" -C $tmp
+node "$tmp\expert-team\install.mjs"
+node "$tmp\expert-team\install.mjs" --check
+Remove-Item -Recurse -Force $tmp
+```
+
+### 方式 C：手动安装（从源码）
+
+```bash
+git clone https://github.com/kernlab-dev/kernlab-expert-team.git
+cd kernlab-expert-team
+node install.mjs
+node install.mjs --check
+```
+
+private 仓库需要先配置 Git 凭据或 `gh auth login`。
+
+安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `21 files, 0 changed` 即安装成功。
+
+卸载：
+
+```bash
+node install.mjs --uninstall
+```
+
 ## 定位与边界
 
 - 通用：不绑定语言、框架或特定仓库，适用于 Go、.NET、Vue/Node、PHP、Python 等仓库。
@@ -41,29 +99,18 @@ ZCode 通用专家团：12 个子代理、2 条固定流水线（开发 / 设计
 
 只读角色在 frontmatter 里禁用 `Write`、`Edit`；`Bash` 仍保留给 `git`、`rg` 等只读命令，角色提示词里明确禁止写文件和破坏性测试。
 
-## 安装
-
-需要 Node.js 20+，无第三方依赖。
-
-```bash
-node install.mjs          # 安装或更新
-node install.mjs --check  # 校验安装副本是否与仓库一致
-node install.mjs --uninstall
-```
-
-安装位置：
+## 安装位置
 
 ```text
 ~/.zcode/agents/team-*.md
 ~/.zcode/workflows/team-dev.dwf.ts
+~/.zcode/workflows/team-design.dwf.ts
 ~/.zcode/commands/team/*.md
 ~/.zcode/expert-team/standards/{INDEX.md,team-baseline.md}
 ~/.zcode/expert-team/org-standards/        # 组织标准快照
 ```
 
-安装器会把 `{{EXPERT_TEAM_HOME}}` 渲染成当前机器的绝对路径；`node install.mjs --check` 校验的是渲染后的内容，因此仓库可以跨机器使用。
-
-安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。
+安装器会把 `{{EXPERT_TEAM_HOME}}` 渲染成当前机器的绝对路径；`node install.mjs --check` 校验的是渲染后的内容，因此仓库可以跨机器使用。安装步骤见上方快速安装。
 
 ## 用法
 
@@ -155,36 +202,11 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 - 设计流水线不做机械门禁，结论是设计文档 + 独立评审，不冒充实现或测试验证。
 - 门禁命令按技术栈固定：Go（`go build`、`go test`）、.NET（`dotnet build`、`dotnet test`）、Node（pnpm/npm/yarn 的 build/test）、Python（`pytest`）、PHP（`php -l` 改动文件）。其他栈会明确标记为「未覆盖」。
 
-## 发布与自动安装
+## 发布
 
-发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。
+发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.1`；安装命令见上方快速安装。
 
-公开仓库后，Agent 或用户可以用固定地址安装：
-
-```bash
-tmp="$(mktemp -d)"
-curl -fsSL https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz | tar -xz -C "$tmp"
-node "$tmp/expert-team/install.mjs"
-rm -rf "$tmp"
-```
-
-PowerShell：
-
-```powershell
-$tmp = Join-Path $env:TEMP ("expert-team-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $tmp | Out-Null
-Invoke-WebRequest -Uri "https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz" -OutFile "$tmp\expert-team.tar.gz"
-tar -xzf "$tmp\expert-team.tar.gz" -C $tmp
-node "$tmp\expert-team\install.mjs"
-Remove-Item -Recurse -Force $tmp
-```
-
-说明：
-
-- 需要 Node 20+。
-- 仓库仍是 private 时，匿名下载地址不可用；用 `git clone` 后执行 `node install.mjs`。
-- 组织规范快照默认从本地 `../.github/standards` 或 `KERNLAB_STANDARDS_DIR` 同步；没有快照时只安装团队基线，角色会注明「组织规范未安装」。
-- 当前版本：`v0.1.0`。
+组织规范快照默认从本地 `../.github/standards` 或 `KERNLAB_STANDARDS_DIR` 同步；没有快照时只安装团队基线，角色会注明「组织规范未安装」。
 
 ## CI 发布
 
