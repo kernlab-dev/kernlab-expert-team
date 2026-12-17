@@ -54,7 +54,7 @@ node install.mjs --check
 
 private 仓库需要先配置 Git 凭据或 `gh auth login`。
 
-安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `21 files, 0 changed` 即安装成功。
+安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `21 files, 0 changed` 即安装成功。安装器会自动拉取公开的组织规范快照；网络不可用时退回团队基线。
 
 卸载：
 
@@ -75,7 +75,7 @@ node install.mjs --uninstall
 ## 组织规范（单一正源）
 
 - 组织标准正典是 `kernlab-dev/.github/standards`（L0 核心 + L1 语言包），本仓库不复制条文。
-- 安装器从本地克隆同步快照到 `~/.zcode/expert-team/org-standards/`；默认查找仓库同级的 `../.github/standards`，也可以用 `KERNLAB_STANDARDS_DIR` 指定。
+- 安装器优先从本地克隆同步快照到 `~/.zcode/expert-team/org-standards/`；没有本地快照时自动从公开的 `kernlab-dev/.github` 下载 `standards/`，也可以用 `KERNLAB_STANDARDS_DIR` 或 `KERNLAB_STANDARDS_URL` 覆盖。
 - 规则优先级：仓库 `AGENTS.md`、`docs/rules`、CI 门禁（L2）> 组织 L1 语言包 > L0 核心 > 团队基线 > 角色提示词。
 - `standards/team-baseline.md` 只写组织标准未覆盖的流程纪律：证据、范围、评审三态、P0–P3、测试底线、安全与性能底线；技术条文一律引用规则编号。
 - 12 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
@@ -204,9 +204,9 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 
 ## 发布
 
-发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.1`；安装命令见上方快速安装。
+发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.2`；安装命令见上方快速安装。
 
-组织规范快照默认从本地 `../.github/standards` 或 `KERNLAB_STANDARDS_DIR` 同步；没有快照时只安装团队基线，角色会注明「组织规范未安装」。
+组织规范快照优先从本地同步；没有本地快照时自动从公开的 `kernlab-dev/.github` 下载 `standards/`，网络不可用则只安装团队基线，角色会注明「组织规范未安装」。
 
 ## CI 发布
 

@@ -3,10 +3,12 @@
 // 把仓库中的子代理、workflow、命令与团队规范安装到 ~/.zcode，使其在所有工作区可用。
 // 组织规范从 kernlab-dev/.github 的快照同步；不修改目标仓库的既有代理配置，不触碰 ~/.zcode/cli/config.json。
 
+import { execFileSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -14,7 +16,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -86,6 +88,34 @@ function sameDir(left, right) {
   return true;
 }
 
+async function downloadOrgStandards(url) {
+  const temp = mkdtempSync(join(tmpdir(), "expert-team-standards-"));
+  try {
+    const response = await fetch(url, { redirect: "follow" });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const tarball = join(temp, "standards.tar.gz");
+    writeFileSync(tarball, Buffer.from(await response.arrayBuffer()));
+    execFileSync("tar", ["-xzf", "standards.tar.gz"], { cwd: temp, stdio: "pipe" });
+    const candidates = [join(temp, "standards")];
+    for (const name of readdirSync(temp)) {
+      const path = join(temp, name);
+      if (statSync(path).isDirectory()) {
+        candidates.push(join(path, "standards"));
+      }
+    }
+    const dir = candidates.find((path) => existsSync(path));
+    if (!dir) {
+      throw new Error("归档中没有 standards/ 目录");
+    }
+    return { dir, temp };
+  } catch (error) {
+    rmSync(temp, { recursive: true, force: true });
+    throw error;
+  }
+}
+
 const agentFiles = readdirSync(agentSource).filter(
   (name) => name.startsWith("team-") && name.endsWith(".md"),
 );
@@ -123,9 +153,28 @@ const standardsCandidates = [
   join(homedir(), "CodeSource", "kernlab", ".github", "standards"),
   join(repoRoot, "vendor", "kernlab-standards", "standards"),
 ].filter((value) => typeof value === "string" && value !== "");
-const orgStandardsSource = standardsCandidates
+const localOrgStandards = standardsCandidates
   .map((value) => resolve(value))
   .find((value) => existsSync(value));
+let orgStandardsSource = localOrgStandards;
+let orgStandardsLabel = localOrgStandards ?? "";
+let orgStandardsTemp = "";
+const remoteOverride = process.env.KERNLAB_STANDARDS_URL?.trim();
+const forceRemote = process.env.KERNLAB_STANDARDS_REMOTE === "1";
+if (mode !== "uninstall" && (forceRemote || remoteOverride || !orgStandardsSource)) {
+  const remoteUrl =
+    remoteOverride || "https://github.com/kernlab-dev/.github/archive/refs/heads/main.tar.gz";
+  try {
+    const fetched = await downloadOrgStandards(remoteUrl);
+    orgStandardsSource = fetched.dir;
+    orgStandardsLabel = remoteUrl;
+    orgStandardsTemp = fetched.temp;
+    console.log(`fetched   org-standards <- ${remoteUrl}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.log(`warn      组织规范下载失败：${message}`);
+  }
+}
 
 let changed = 0;
 
@@ -164,12 +213,15 @@ if (mode !== "uninstall") {
       rmSync(orgStandardsDest, { recursive: true, force: true });
       mkdirSync(dirname(orgStandardsDest), { recursive: true });
       cpSync(orgStandardsSource, orgStandardsDest, { recursive: true });
-      console.log(`synced    ${orgStandardsDest} <- ${orgStandardsSource}`);
+      console.log(`synced    ${orgStandardsDest} <- ${orgStandardsLabel}`);
       changed += 1;
     }
   } else {
     console.log("warn      组织规范快照源未找到，跳过 org-standards 同步");
-    console.log("         设置 KERNLAB_STANDARDS_DIR 指向 kernlab-dev/.github/standards");
+    console.log("         可设置 KERNLAB_STANDARDS_DIR，或确认能访问 kernlab-dev/.github");
+  }
+  if (orgStandardsTemp) {
+    rmSync(orgStandardsTemp, { recursive: true, force: true });
   }
 } else {
   for (const target of targets) {
