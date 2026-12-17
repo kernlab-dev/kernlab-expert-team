@@ -54,5 +54,10 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" expert-team.tar.gz --clobber
           else
-            gh release create "$TAG" expert-team.tar.gz --title "$TAG" --notes-from-tag
+            NOTES="$(git tag -l --format='%(contents)' "$TAG")"
+            if [ -n "$NOTES" ]; then
+              gh release create "$TAG" expert-team.tar.gz --title "$TAG" --notes "$NOTES"
+            else
+              gh release create "$TAG" expert-team.tar.gz --title "$TAG" --generate-notes
+            fi
           fi
