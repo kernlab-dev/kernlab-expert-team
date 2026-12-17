@@ -20,7 +20,7 @@ ZCode 通用专家团：12 个子代理、2 条固定流水线（开发 / 设计
 - 安装器从本地克隆同步快照到 `~/.zcode/expert-team/org-standards/`；默认查找仓库同级的 `../.github/standards`，也可以用 `KERNLAB_STANDARDS_DIR` 指定。
 - 规则优先级：仓库 `AGENTS.md`、`docs/rules`、CI 门禁（L2）> 组织 L1 语言包 > L0 核心 > 团队基线 > 角色提示词。
 - `standards/team-baseline.md` 只写组织标准未覆盖的流程纪律：证据、范围、评审三态、P0–P3、测试底线、安全与性能底线；技术条文一律引用规则编号。
-- 8 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
+- 12 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
 
 ## 组成
 
