@@ -54,7 +54,12 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" expert-team.tar.gz --clobber
           else
-            NOTES="$(git tag -l --format='%(contents)' "$TAG")"
+            REF_TYPE=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type')
+            REF_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')
+            NOTES=""
+            if [ "$REF_TYPE" = "tag" ]; then
+              NOTES=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$REF_SHA" --jq '.message')
+            fi
             if [ -n "$NOTES" ]; then
               gh release create "$TAG" expert-team.tar.gz --title "$TAG" --notes "$NOTES"
             else
