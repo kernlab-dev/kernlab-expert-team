@@ -155,6 +155,37 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 - 设计流水线不做机械门禁，结论是设计文档 + 独立评审，不冒充实现或测试验证。
 - 门禁命令按技术栈固定：Go（`go build`、`go test`）、.NET（`dotnet build`、`dotnet test`）、Node（pnpm/npm/yarn 的 build/test）、Python（`pytest`）、PHP（`php -l` 改动文件）。其他栈会明确标记为「未覆盖」。
 
+## 发布与自动安装
+
+发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。
+
+公开仓库后，Agent 或用户可以用固定地址安装：
+
+```bash
+tmp="$(mktemp -d)"
+curl -fsSL https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz | tar -xz -C "$tmp"
+node "$tmp/expert-team/install.mjs"
+rm -rf "$tmp"
+```
+
+PowerShell：
+
+```powershell
+$tmp = Join-Path $env:TEMP ("expert-team-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $tmp | Out-Null
+Invoke-WebRequest -Uri "https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz" -OutFile "$tmp\expert-team.tar.gz"
+tar -xzf "$tmp\expert-team.tar.gz" -C $tmp
+node "$tmp\expert-team\install.mjs"
+Remove-Item -Recurse -Force $tmp
+```
+
+说明：
+
+- 需要 Node 20+。
+- 仓库仍是 private 时，匿名下载地址不可用；用 `git clone` 后执行 `node install.mjs`。
+- 组织规范快照默认从本地 `../.github/standards` 或 `KERNLAB_STANDARDS_DIR` 同步；没有快照时只安装团队基线，角色会注明「组织规范未安装」。
+- 当前版本：`v0.1.0`。
+
 ## 维护
 
 1. 修改本仓库中的代理、workflow 或命令。
