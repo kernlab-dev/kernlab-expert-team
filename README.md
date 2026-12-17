@@ -1,0 +1,124 @@
+# expert-team
+
+ZCode 通用专家团：8 个子代理、1 条固定并行开发流水线、3 个斜杠命令。
+
+源码是本仓库，运行时安装到 `~/.zcode`，所以在任意工作区都能用。安装副本不要手改，改仓库后重新安装。
+
+## 定位与边界
+
+- 通用：不绑定语言、框架或特定仓库，适用于 Go、.NET、Vue/Node、PHP、Python 等仓库。
+- 命名隔离与通用边界：
+  - 所有角色使用 `team-` 前缀；
+  - 只写 `~/.zcode/agents`、`~/.zcode/workflows`、`~/.zcode/commands/team`；
+  - 不注册插件，不改 `~/.zcode/cli/config.json`；
+  - 目标仓库已有专用代理或规范时，以仓库约定为准；本团队只做通用编排。
+- 安装范围是用户级（全局），所有工作区共享。
+
+## 组成
+
+| 子代理 | 权限 | 职责 |
+| --- | --- | --- |
+| `team-arch-scout` | 只读 | 仓库结构、技术栈、构建测试命令、风险区、既有约定 |
+| `team-planner` | 只读 | 拆工作项、并行范围、验收标准、依赖与验证计划 |
+| `team-coder` | 可写 | 在指定 scope 内实现功能或修复缺陷，并自测 |
+| `team-tester` | 可写 | 补测试、跑测试、复现失败、报告覆盖缺口 |
+| `team-code-reviewer` | 只读 | 正确性、契约兼容、回归风险、可维护性 |
+| `team-docs-writer` | 文档可写 | README、接口文档、变更说明、必要注释 |
+| `team-security-auditor` | 只读 | 鉴权越权、注入、敏感信息、依赖与配置 |
+| `team-perf-analyst` | 只读 | 复杂度、N+1、锁竞争、内存与 IO |
+
+只读角色在 frontmatter 里禁用 `Write`、`Edit`；`Bash` 仍保留给 `git`、`rg` 等只读命令，角色提示词里明确禁止写文件和破坏性测试。
+
+## 安装
+
+需要 Node.js 20+，无第三方依赖。
+
+```bash
+node install.mjs          # 安装或更新
+node install.mjs --check  # 校验安装副本是否与仓库一致
+node install.mjs --uninstall
+```
+
+安装位置：
+
+```text
+~/.zcode/agents/team-*.md
+~/.zcode/workflows/team-dev.dwf.ts
+~/.zcode/commands/team/*.md
+```
+
+安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。
+
+## 用法
+
+### 固定流水线
+
+```text
+/team:dev 给订单导出接口增加按状态筛选，并补上分页
+```
+
+等价于运行全局 workflow：
+
+```text
+CreateWorkflow saved: { name: "team-dev", args: { task: "..." } }
+```
+
+流水线阶段：
+
+1. **侦察**：`team-arch-scout` 摸清仓库、构建根目录、真实命令、风险区。
+2. **方案与独立评审**：`team-planner` 拆工作项，`team-code-reviewer` 以全新上下文评审；最多修正一轮。
+3. **并行实现与逐项复核**：互不重叠的工作项并行实现；每项由独立评审员审查，阻断问题回给开发修复，最多两轮。
+4. **构建与测试门禁**：按技术栈执行真实命令；失败时由修复员处理，最多三轮。未识别技术栈时不会假装通过。
+5. **安全与性能审计**：`team-security-auditor` 与 `team-perf-analyst` 并行审查本次改动；高/中危发现由独立复核员按证据复核。
+6. **文档与交付**：`team-docs-writer` 同步必要文档，产出交付报告。
+
+参数：
+
+| 参数 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `task` | string | 必填 | 要开发的功能或要修复的问题 |
+| `scope` | string | 空 | 聚焦的路径或模块，留空表示整个仓库 |
+| `maxItems` | number | 5 | 最多拆成几个并行工作项，1 到 8 |
+| `stack` | string | `auto` | 强制门禁栈：`auto`、`go`、`dotnet`、`node`、`php`、`python` |
+
+### 只做方案
+
+```text
+/team:plan 重构支付回调，要求幂等并补测试
+```
+
+并行侦察（跨模块时多个 `team-arch-scout`）→ `team-planner` 出方案 → `team-code-reviewer` 独立评审。不改代码。
+
+### 三路并行评审
+
+```text
+/team:review src/order/ 和本次分支相对 main 的差异
+```
+
+`team-code-reviewer`、`team-security-auditor`、`team-perf-analyst` 并行审查同一范围，统一按严重度汇总。
+
+### 直接点名
+
+```text
+让 team-arch-scout 先摸清这个仓库，然后 team-planner 拆任务；
+A、B 两个模块分别交给两个 team-coder 并行实现；
+最后 team-code-reviewer 和 team-security-auditor 并行评审。
+```
+
+## 并行开发的硬约束
+
+- 子代理共享同一个工作区。并行工作项的 `scope` 必须不重叠，规划师负责保证；无法拆开的项标 `independent=false` 串行执行。
+- 开发子代理不执行 `git commit`、`git push` 或分支操作。
+- 门禁命令按技术栈固定：Go（`go build`、`go test`）、.NET（`dotnet build`、`dotnet test`）、Node（pnpm/npm/yarn 的 build/test）、Python（`pytest`）、PHP（`php -l` 改动文件）。其他栈会明确标记为「未覆盖」。
+
+## 维护
+
+1. 修改本仓库中的代理、workflow 或命令。
+2. 重新运行 `node install.mjs`。
+3. 重启 ZCode。
+
+`node install.mjs --check` 用于确认安装副本没有漂移。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

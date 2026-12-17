@@ -1,0 +1,15 @@
+{
+  "name": "kernlab-expert-team",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ZCode 通用专家团：8 个子代理、team-dev 并行开发流水线与 /team:* 命令",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install-zcode": "node install.mjs",
+    "check": "node install.mjs --check",
+    "uninstall": "node install.mjs --uninstall"
+  }
+}
