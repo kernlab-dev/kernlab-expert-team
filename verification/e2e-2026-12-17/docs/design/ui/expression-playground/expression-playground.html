@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+<title>表达式试算 · calc</title>
+<script id="auto-designer-preview-contract" type="application/json">
+{
+  "artifactRole": "web-page",
+  "authoringViewport": { "width": 1440, "height": 900 },
+  "deviceAdaptation": {
+    "enabled": true,
+    "strategy": "responsive",
+    "supportedDevices": ["desktop", "tablet", "mobile"]
+  },
+  "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+  "defaultDevice": "canvas"
+}
+</script>
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --fg: #171717;
+    --muted: #595959;
+    --border: #e5e5e5;
+    --control-border: #8a8a8a;
+    --accent: #0a72ef;
+    --danger: #b42318;
+    --success: #0f7b4f;
+    --warn: #8a5a00;
+    --warn-bg: #fffaeb;
+    --warn-border: #f0c36d;
+    --placeholder: #767676;
+    --ink: #141414;
+    --ink-surface: #262626;
+    --ink-fg: #f5f5f5;
+    --ink-muted: #a3a3a3;
+    --ink-border: #2e2e2e;
+    --ink-danger: #ff9a90;
+    --ink-success: #8fd3a8;
+    --ink-warn: #ffd28a;
+    --focus: #0a72ef;
+    --focus-ink: #7cb8ff;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow-border: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    --font-ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --shell: 1180px;
+    --gutter: 32px;
+    color-scheme: light;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3, p, dl, dd, dt, ol, ul, pre { margin: 0; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  code, kbd, pre { font-family: var(--font-mono); }
+
+  :where(a, button, summary, textarea):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  :where([tabindex="-1"]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .console :focus-visible { outline-color: var(--focus-ink); }
+  #main:focus { outline: none; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip {
+    position: fixed; top: 8px; left: 8px; z-index: 100;
+    transform: translateY(-200%);
+    display: inline-flex; align-items: center; min-height: 44px;
+    background: var(--fg); color: #fff; text-decoration: none;
+    padding: 10px 14px; border-radius: var(--radius-sm); font-size: 14px;
+  }
+  .skip:focus { transform: none; }
+
+  .shell { max-width: var(--shell); margin-inline: auto; padding-inline: var(--gutter); }
+  #main, #contract, #shortcuts { scroll-margin-top: 72px; }
+
+  /* ── top bar ─────────────────────────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(250, 250, 250, 0.92);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .topbar-inner { display: flex; align-items: center; gap: 24px; min-height: 56px; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px;
+    font-family: var(--font-mono); font-size: 15px; font-weight: 600;
+    letter-spacing: -0.01em; text-decoration: none;
+    padding-block: 6px;
+  }
+  .brand-sep { color: var(--muted); font-weight: 400; }
+  .brand-sub { font-family: var(--font-ui); font-size: 14px; font-weight: 500; }
+  .topbar nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+  .topbar nav a {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; min-width: 32px;
+    color: var(--muted); text-decoration: none; font-size: 14px;
+    padding-block: 8px; border-bottom: 2px solid transparent;
+  }
+  .topbar nav a:hover { color: var(--fg); }
+  .topbar nav a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--fg); }
+  .proto-tag {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em;
+    color: var(--muted); border: 1px solid var(--control-border);
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+
+  /* ── page head ───────────────────────────────────────────── */
+  .page-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 32px; align-items: end;
+    padding-block: 40px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
+  .lead { max-width: 72ch; margin-top: 10px; color: var(--muted); font-size: 15px; }
+  .head-meta { display: flex; flex-wrap: wrap; gap: 28px; }
+  .head-meta div { min-width: 84px; }
+  .head-meta dt {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.02em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+  }
+  .head-meta dd { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* ── banners ─────────────────────────────────────────────── */
+  .banners { display: flex; flex-direction: column; gap: 10px; padding-top: 20px; }
+  .banner {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    padding: 12px 16px; border-radius: var(--radius-sm);
+    font-size: 13.5px; line-height: 1.5;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .banner-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+  .banner-neutral { background: var(--surface); color: var(--fg); }
+  .banner strong { font-weight: 600; }
+  .banner .banner-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  /* ── workbench ───────────────────────────────────────────── */
+  .workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.9fr);
+    gap: 28px; align-items: start;
+    padding-block: 28px 48px;
+  }
+  .col-main, .col-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-border);
+    padding: 24px;
+  }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .card-title { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
+  .card-sub { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
+
+  /* ── expression field ────────────────────────────────────── */
+  .field-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .field {
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    transition: box-shadow 0.12s ease, border-color 0.12s ease;
+  }
+  .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .field.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+  .field.is-invalid:focus-within { border-color: var(--danger); box-shadow: 0 0 0 2px var(--accent); }
+  .field textarea {
+    display: block; width: 100%;
+    min-height: 76px; max-height: 132px;
+    padding: 14px 16px;
+    border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--fg);
+    font-family: var(--font-mono); font-size: 20px; line-height: 1.5;
+    tab-size: 4;
+    resize: none; overflow: auto;
+  }
+  .field textarea:focus-visible { outline: none; }
+  .field textarea::placeholder { color: var(--placeholder); opacity: 1; }
+  .hint { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .field-error {
+    display: flex; gap: 8px; align-items: flex-start;
+    margin-top: 8px; font-size: 13px; color: var(--danger); font-weight: 500;
+  }
+  .field-error svg { flex: none; margin-top: 2px; }
+  .field-foot {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-top: 14px;
+  }
+  .counter {
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .counter.is-over { color: var(--danger); font-weight: 600; }
+  .actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+  /* ── buttons ─────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 18px;
+    border-radius: var(--radius-sm); border: 1px solid transparent;
+    font-size: 14px; font-weight: 500; letter-spacing: 0.005em;
+    text-decoration: none; white-space: nowrap;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.05s ease, opacity 0.14s ease;
+  }
+  .btn:active { transform: translateY(0.5px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+  .btn[aria-disabled="true"]:active { transform: none; }
+  .btn-primary { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn-primary:hover:not(:disabled) { background: #000; }
+  .btn-secondary { background: var(--surface); color: var(--fg); border-color: var(--control-border); }
+  .btn-secondary:hover:not(:disabled) { background: #f4f4f4; }
+  .btn-ghost { background: transparent; color: var(--fg); border-color: transparent; padding-inline: 10px; }
+  .btn-ghost:hover:not(:disabled) { background: #f0f0f0; }
+  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .btn-inverse { background: var(--ink-fg); color: var(--ink); border-color: var(--ink-fg); }
+  .btn-inverse:hover:not(:disabled) { background: #fff; }
+  .btn-inverse-ghost { background: transparent; color: var(--ink-fg); border-color: #5c5c5c; }
+  .btn-inverse-ghost:hover:not(:disabled) { background: #242424; }
+  .kbd {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 400;
+    border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 4px;
+    padding: 1px 5px; color: rgba(255, 255, 255, 0.82);
+  }
+  .spinner {
+    width: 14px; height: 14px; flex: none;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── examples ────────────────────────────────────────────── */
+  .examples {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border);
+  }
+  .examples-label {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em;
+    text-transform: uppercase; color: var(--muted); margin-right: 4px;
+  }
+  .chip {
+    min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--control-border); border-radius: 999px;
+    background: var(--surface); color: var(--fg);
+    font-family: var(--font-mono); font-size: 13px;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .chip:hover { background: #f4f4f4; }
+
+  /* ── console ─────────────────────────────────────────────── */
+  .console {
+    background: var(--ink); color: var(--ink-fg);
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: var(--shadow-border);
+  }
+  .console-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 13px 20px; border-bottom: 1px solid var(--ink-border);
+  }
+  .console-label {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted);
+  }
+  .console-actions { display: flex; align-items: center; gap: 10px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em;
+    padding: 2px 8px; border-radius: 999px;
+    border: 1px solid #3a3a3a; color: var(--ink-muted);
+  }
+  .pill.is-success { color: var(--ink-success); border-color: rgba(143, 211, 168, 0.4); background: rgba(143, 211, 168, 0.08); }
+  .pill.is-error { color: var(--ink-danger); border-color: rgba(255, 154, 144, 0.4); background: rgba(255, 154, 144, 0.08); }
+  .pill.is-busy { color: var(--ink-warn); border-color: rgba(255, 210, 138, 0.4); background: rgba(255, 210, 138, 0.08); }
+  .pill svg { flex: none; }
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+  .console-body { padding: 22px 20px 26px; min-height: 168px; display: flex; flex-direction: column; justify-content: center; }
+  .result-num {
+    display: block;
+    font-family: var(--font-mono); font-size: 56px; line-height: 1.1;
+    font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .result-num.is-enter { animation: resultIn 0.12s ease-out; }
+  @keyframes resultIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+  .result-meta {
+    margin-top: 10px; font-family: var(--font-mono); font-size: 12px;
+    color: var(--ink-muted); font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .console-empty { max-width: 46ch; }
+  .console-empty-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .console-empty-body { margin-top: 6px; color: var(--ink-muted); font-size: 13.5px; }
+  .console-loading-label {
+    margin-top: 14px; display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted);
+  }
+  .skeleton { display: flex; flex-direction: column; gap: 12px; }
+  .skeleton span {
+    display: block; height: 14px; border-radius: 4px; background: #2a2a2a;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .skeleton span:nth-child(1) { width: 62%; height: 40px; }
+  .skeleton span:nth-child(2) { width: 34%; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  .err-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .err-code {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em;
+    color: var(--ink-danger); border: 1px solid rgba(255, 154, 144, 0.45);
+    padding: 2px 7px; border-radius: 4px;
+  }
+  .err-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .err-msg { margin-top: 8px; font-size: 13.5px; line-height: 1.55; color: var(--ink-fg); max-width: 62ch; }
+  .err-msg code { font-size: 12.5px; background: var(--ink-surface); padding: 1px 5px; border-radius: 4px; }
+  .caret {
+    margin-top: 14px; padding: 12px 14px;
+    background: #0f0f0f; border: 1px solid var(--ink-border); border-radius: 6px;
+    font-size: 14px; line-height: 1.5; color: var(--ink-fg);
+    overflow-x: auto; white-space: pre;
+  }
+  .caret .mark { color: var(--ink-danger); }
+  .err-caret-note {
+    margin-top: 6px; font-family: var(--font-mono); font-size: 11px;
+    color: var(--ink-muted);
+  }
+  .err-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .err-note { margin-top: 10px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted); }
+
+  /* ── history ledger ──────────────────────────────────────── */
+  .ledger { list-style: none; padding: 0; }
+  .ledger-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-template-areas: "idx expr out" "idx time out";
+    column-gap: 10px; row-gap: 2px; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--border);
+  }
+  .ledger-row:first-child { border-top: 0; }
+  .ledger-index {
+    grid-area: idx; align-self: center;
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger-expr {
+    grid-area: expr; align-self: center; min-width: 0;
+    display: block; width: 100%; min-height: 32px; padding: 5px 0;
+    border: 0; background: none; text-align: left;
+    font-family: var(--font-mono); font-size: 13px; line-height: 1.4;
+    color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ledger-expr:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .ledger-expr:disabled { color: var(--muted); cursor: not-allowed; text-decoration: none; }
+  .ledger-time {
+    grid-area: time;
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  }
+  .ledger-out {
+    grid-area: out; align-self: center; justify-self: end;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .ledger-out.is-error { color: var(--danger); font-weight: 500; font-size: 11px; }
+  .ledger-empty { padding: 18px 0 6px; }
+  .ledger-empty-title { font-size: 14px; font-weight: 600; }
+  .ledger-empty-body { margin-top: 4px; font-size: 13px; color: var(--muted); }
+
+  /* ── reference / contract ────────────────────────────────── */
+  .ref-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 32px;
+    list-style: none; cursor: pointer; font-size: 15px; font-weight: 600;
+    padding-block: 2px;
+  }
+  .ref-summary::-webkit-details-marker { display: none; }
+  .ref-summary svg { color: var(--muted); transition: transform 0.18s ease; }
+  details[open] .ref-summary svg { transform: rotate(180deg); }
+  .ref-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .ref-table th {
+    text-align: left; font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted);
+    font-weight: 500; padding: 0 0 8px;
+  }
+  .ref-table td {
+    padding: 9px 0; border-top: 1px solid var(--border);
+    font-size: 13px; vertical-align: top;
+  }
+  .ref-table td:first-child { width: 56px; }
+  .ref-table th:last-child, .ref-table td:last-child { text-align: right; white-space: nowrap; }
+  .ref-table code { font-size: 12.5px; }
+  .ref-note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+  .contract-sig {
+    display: block; margin-top: 4px; padding: 10px 12px;
+    background: #f5f5f5; border: 1px solid var(--border); border-radius: 5px;
+    font-size: 12.5px; line-height: 1.5; overflow-x: auto; white-space: pre;
+  }
+  .contract-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .err-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding: 0; list-style: none; }
+  .err-list li { display: flex; align-items: baseline; gap: 4px; }
+  .err-list code {
+    font-size: 11px; border: 1px solid var(--border); border-radius: 4px;
+    padding: 1px 5px; background: #fafafa;
+  }
+  .err-list span { font-size: 11.5px; color: var(--muted); }
+  .badge-pending {
+    display: inline-block; font-family: var(--font-mono); font-size: 10.5px;
+    letter-spacing: 0.02em; color: var(--warn); background: var(--warn-bg);
+    border: 1px solid var(--warn-border); border-radius: 4px; padding: 1px 6px;
+  }
+
+  /* ── permission / login ──────────────────────────────────── */
+  .permission { padding: 8px 0 4px; }
+  .permission-mark {
+    width: 40px; height: 40px; display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 10px; color: var(--fg);
+    margin-bottom: 14px;
+  }
+  .permission h2 { display: inline-block; max-width: 100%; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .permission p { margin-top: 8px; font-size: 13.5px; color: var(--muted); max-width: 56ch; }
+  .permission .permission-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .permission .permission-note {
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
+  }
+
+  /* ── footer ──────────────────────────────────────────────── */
+  .pagefoot { border-top: 1px solid var(--border); padding-block: 28px 40px; }
+  .foot-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; font-size: 13px; color: var(--muted);
+  }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .foot-links a {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 32px; min-width: 32px;
+    color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); padding-block: 4px;
+  }
+  .foot-links a:hover { color: var(--fg); border-bottom-color: var(--fg); }
+  .foot-note { margin-top: 10px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+  .shortcuts { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12.5px; color: var(--muted); }
+  .shortcuts kbd {
+    font-size: 11px; border: 1px solid var(--control-border); border-radius: 4px;
+    padding: 1px 5px; background: var(--surface);
+  }
+
+  /* ── review bar (prototype only) ─────────────────────────── */
+  .reviewbar {
+    border-top: 1px dashed var(--control-border);
+    background: var(--surface);
+  }
+  .reviewbar-inner {
+    max-width: var(--shell); margin-inline: auto; padding: 10px var(--gutter);
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .reviewbar-label {
+    display: flex; flex-direction: column; gap: 1px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em;
+  }
+  .reviewbar-label span {
+    font-family: var(--font-ui); font-size: 10.5px; letter-spacing: 0;
+    color: var(--muted);
+  }
+  .reviewbar-actions {
+    display: flex; gap: 6px; margin-left: auto; flex-wrap: nowrap;
+    overflow-x: auto; max-width: 100%; padding: 3px 2px; min-width: 0;
+  }
+  .rb-btn {
+    min-height: 34px; min-width: 32px; padding: 0 10px;
+    border: 1px solid var(--control-border); border-radius: 5px;
+    background: var(--surface); color: var(--fg);
+    font-size: 12px; white-space: nowrap;
+  }
+  .rb-btn:hover { background: #f4f4f4; }
+  .rb-btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
+
+  /* ── responsive ──────────────────────────────────────────── */
+  @media (max-width: 1199px) {
+    .workbench { grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.9fr); gap: 24px; }
+    .result-num { font-size: 48px; }
+  }
+  @media (max-width: 1023px) {
+    .workbench { grid-template-columns: 1fr; }
+    .page-head { align-items: start; }
+    .head-meta { gap: 20px; }
+    .reviewbar-actions { flex-wrap: wrap; overflow-x: visible; }
+  }
+  @media (max-width: 767px) {
+    :root { --gutter: 20px; }
+    .topbar nav a:not(:last-child) { display: none; }
+    .topbar-inner { gap: 16px; }
+    .proto-tag { display: none; }
+    .page-head { grid-template-columns: 1fr; gap: 20px; padding-block: 28px 22px; }
+    h1 { font-size: 30px; }
+    .head-meta div { min-width: 72px; }
+    .workbench { padding-block: 22px 36px; gap: 16px; }
+    .col-main, .col-side { gap: 16px; }
+    .card { padding: 20px; }
+    .field textarea { font-size: 16px; }
+    .actions { width: 100%; }
+    .actions .btn-primary { flex: 1; }
+    .result-num { font-size: 40px; }
+    .brand { min-height: 44px; }
+    .topbar nav a { min-height: 44px; min-width: 44px; }
+    .foot-links a { min-height: 44px; min-width: 44px; padding-block: 8px; }
+    .ref-summary { min-height: 44px; }
+    .chip { min-height: 44px; }
+    .btn-sm { min-height: 44px; }
+    .ledger-expr { min-height: 44px; padding-block: 11px; }
+    .reviewbar-inner { padding: 10px 20px; }
+    .reviewbar-label span { display: none; }
+    .rb-btn { min-height: 44px; min-width: 44px; }
+  }
+  @media (max-width: 479px) {
+    :root { --gutter: 16px; }
+    .card { padding: 16px; }
+    .console-head { padding: 12px 16px; }
+    .console-body { padding: 18px 16px 22px; min-height: 150px; }
+    .result-num { font-size: clamp(28px, 9vw, 40px); }
+    .ledger-row {
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+      grid-template-areas: "idx expr expr" "idx time out";
+    }
+    .ledger-out { font-size: 12px; }
+    .reviewbar-actions { margin-left: 0; width: 100%; }
+  }
+
+  @media (pointer: coarse) {
+    .brand, .topbar nav a, .foot-links a, .ref-summary, .rb-btn,
+    .chip, .btn-sm, .ledger-expr { min-height: 44px; }
+    .topbar nav a, .foot-links a, .rb-btn { min-width: 44px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="topbar" data-od-id="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="#main" aria-label="calc 表达式试算">
+      <span>calc</span><span class="brand-sep" aria-hidden="true">/</span><span class="brand-sub">表达式试算</span>
+    </a>
+    <nav aria-label="主导航">
+      <a href="#main" aria-current="page">试算</a>
+      <a href="#contract">库契约</a>
+      <a href="#shortcuts">快捷键</a>
+    </nav>
+    <span class="proto-tag">原型 · 示例数据</span>
+  </div>
+</header>
+
+<main id="main" class="shell" tabindex="-1">
+  <div class="page-head" data-od-id="page-head">
+    <div>
+      <p class="eyebrow">CALC · EVAL · CONTRACT A'</p>
+      <h1>表达式试算</h1>
+      <p class="lead">把表达式先跑一遍，再写进代码。结果与错误按 <code>Eval</code> 的契约返回，页面不另立语法。</p>
+    </div>
+    <dl class="head-meta" aria-label="求值口径">
+      <div><dt>入口</dt><dd>Eval</dd></div>
+      <div><dt>结果类型</dt><dd>int64</dd></div>
+      <div><dt>上限</dt><dd>256 rune / 32 层</dd></div>
+    </dl>
+  </div>
+
+  <div class="banners" id="banners" role="region" aria-label="状态提示" hidden></div>
+
+  <div class="workbench">
+    <div class="col-main">
+      <section class="card" aria-labelledby="composer-title" data-od-id="composer">
+        <div class="card-head">
+          <h2 class="card-title" id="composer-title">表达式</h2>
+          <span class="card-sub" aria-hidden="true">EXPRESSION</span>
+        </div>
+
+        <form id="evalForm" novalidate>
+          <label class="field-label" for="expr">要试算的表达式</label>
+          <div class="field" id="fieldWrap">
+            <textarea id="expr" name="expr" rows="1" placeholder="例如 (17 - 5) * 4"
+              autocomplete="off" autocapitalize="off" spellcheck="false"
+              aria-required="true" aria-describedby="expr-hint"></textarea>
+          </div>
+          <p class="hint" id="expr-hint">十进制整数、+ - * /、括号、一元正负号；ASCII 空白忽略。最长 256 个字符（rune），嵌套 32 层。</p>
+          <p class="field-error" id="expr-error" role="alert" hidden>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.5"></circle>
+              <path d="M8 4.8v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+              <circle cx="8" cy="11.1" r="0.85" fill="currentColor"></circle>
+            </svg>
+            <span id="expr-error-text"></span>
+          </p>
+          <div class="field-foot">
+            <span class="counter" id="counter">0 / 256</span>
+            <div class="actions">
+              <button class="btn btn-primary" type="submit" id="runBtn">
+                <span class="spinner" id="runSpinner" aria-hidden="true" hidden></span>
+                <span id="runLabel">试算</span>
+                <kbd class="kbd" aria-hidden="true">Ctrl ↵</kbd>
+              </button>
+              <button class="btn btn-ghost" type="button" id="clearBtn">清空</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="examples" role="group" aria-label="示例表达式">
+          <span class="examples-label">示例</span>
+          <button class="chip" type="button" data-expr="2 + 3">2 + 3</button>
+          <button class="chip" type="button" data-expr="(17 - 5) * 4">(17 - 5) * 4</button>
+          <button class="chip" type="button" data-expr="-7 / 2">-7 / 2</button>
+          <button class="chip" type="button" data-expr="128 / 0">128 / 0</button>
+          <button class="chip" type="button" data-expr="9223372036854775807 + 1">Max + 1</button>
+        </div>
+
+        <div class="permission" id="permissionPanel" hidden>
+          <div class="permission-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.6"></rect>
+              <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" stroke="currentColor" stroke-width="1.6"></path>
+              <circle cx="12" cy="15" r="1.2" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <h2 id="permissionTitle">需要试算页访问权限</h2>
+          <p id="permissionBody">演示宿主未授权访问试算页。页面停止提交，不会在本地代算。calc 库没有权限模型，此状态由宿主决定。</p>
+          <div class="permission-actions" id="permissionActions">
+            <button class="btn btn-primary" type="button" id="requestAccess">申请权限</button>
+            <button class="btn btn-ghost" type="button" id="permissionHelp">查看说明</button>
+          </div>
+          <p class="permission-note" id="permissionNote" hidden></p>
+        </div>
+      </section>
+
+      <section class="console" id="resultPanel" aria-labelledby="result-title" aria-busy="false" data-od-id="result">
+        <div class="console-head">
+          <h2 class="console-label" id="result-title">RESULT<span class="sr-only"> 结果</span></h2>
+          <div class="console-actions">
+            <button class="btn btn-sm btn-inverse-ghost" type="button" id="copyBtn">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.4" stroke="currentColor" stroke-width="1.4"></rect>
+                <path d="M10.5 3.5h-6a1 1 0 0 0-1 1v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+              <span id="copyLabel">复制</span>
+            </button>
+            <span class="pill" id="resultStatus">成功</span>
+          </div>
+        </div>
+
+        <div class="console-body" id="consoleBody">
+          <div id="resultBlock">
+            <span class="result-num" id="resultNum">48</span>
+            <p class="result-meta" id="resultMeta">(17 - 5) * 4 → int64 · 契约草案</p>
+          </div>
+
+          <div class="console-empty" id="emptyBlock" hidden>
+            <h3 class="console-empty-title" id="emptyTitle">还没有结果</h3>
+            <p class="console-empty-body" id="emptyBody">输入表达式，按 Enter 或「试算」。结果会显示在这里。</p>
+          </div>
+
+          <div id="loadingBlock" hidden>
+            <div class="skeleton" aria-hidden="true"><span></span><span></span></div>
+            <p class="console-loading-label">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="loadingLabel">求值中…</span>
+            </p>
+          </div>
+
+          <div id="errorBlock" hidden>
+            <div class="err-head">
+              <span class="err-code" id="errCode">ErrSyntax</span>
+              <h3 class="err-title" id="errTitle" tabindex="-1">表达式无法解析</h3>
+            </div>
+            <p class="err-msg" id="errMsg"></p>
+            <pre class="caret" id="errCaret" aria-hidden="true"></pre>
+            <p class="err-caret-note" id="errCaretNote" hidden></p>
+            <div class="err-actions" id="errActions"></div>
+            <p class="err-note" id="errNote" hidden></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-side" aria-label="试算记录与参考">
+      <section class="card" aria-labelledby="history-title" data-od-id="history">
+        <div class="card-head">
+          <h2 class="card-title" id="history-title">试算带</h2>
+          <span class="card-sub" id="historyCount">3 条</span>
+        </div>
+        <ol class="ledger" id="ledger" aria-label="最近的试算记录"></ol>
+        <div class="ledger-empty" id="ledgerEmpty" hidden>
+          <p class="ledger-empty-title">还没有试算记录</p>
+          <p class="ledger-empty-body">第一次试算后，表达式和结果会按顺序留在这里，最多 20 条。</p>
+        </div>
+        <div class="field-foot" id="historyFoot">
+          <button class="btn btn-ghost btn-sm" type="button" id="clearHistoryBtn">清空记录</button>
+          <span id="clearConfirm" hidden>
+            <span class="hint" style="margin:0 8px 0 0;" id="clearConfirmText">确认清空全部记录？</span>
+            <button class="btn btn-secondary btn-sm" type="button" id="confirmClear">清空</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="cancelClear">取消</button>
+          </span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="refSummary" data-od-id="reference">
+        <details id="refDetails" open>
+          <summary class="ref-summary" id="refSummary">
+            <span>支持的写法</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </summary>
+          <table class="ref-table">
+            <caption class="sr-only">支持的运算符与示例</caption>
+            <thead>
+              <tr><th scope="col">运算符</th><th scope="col">含义</th><th scope="col">示例</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>+ -</code></td><td>加、减</td><td><code>2 + 3</code></td></tr>
+              <tr><td><code>* /</code></td><td>乘、除；<code>/</code> 向零截断</td><td><code>-7 / 2</code> → <code>-3</code></td></tr>
+              <tr><td><code>( )</code></td><td>分组</td><td><code>2 * (3 + 4)</code></td></tr>
+              <tr><td><code>+ -</code></td><td>一元正负号</td><td><code>-2 * 3</code></td></tr>
+            </tbody>
+          </table>
+          <p class="ref-note">只支持十进制整数；不支持变量、函数、幂、浮点、取模。空白仅限 ASCII 空格、Tab、CR、LF；全角空格与 NBSP 会报语法错误。</p>
+        </details>
+      </section>
+
+      <section class="card" id="contract" aria-labelledby="contract-title" data-od-id="contract">
+        <div class="card-head">
+          <h2 class="card-title" id="contract-title">库契约</h2>
+          <span class="badge-pending">草案</span>
+        </div>
+        <code class="contract-sig">func Eval(expr string) (int64, error)</code>
+        <p class="contract-note">契约以 <code>go doc example.com/e2e</code> 与 <code>docs/design/expression-eval.md</code> 为准。页面是演示壳，不提供 HTTP 服务。</p>
+        <ul class="err-list" aria-label="错误分类">
+          <li><code>ErrSyntax</code><span>语法/位置</span></li>
+          <li><code>ErrTooLong</code><span>&gt;256 rune</span></li>
+          <li><code>ErrTooDeep</code><span>&gt;32 层</span></li>
+          <li><code>ErrDivideByZero</code><span>除零</span></li>
+          <li><code>ErrOverflow</code><span>int64 溢出</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="pagefoot">
+  <div class="shell">
+    <div class="foot-row">
+      <span>calc · 表达式试算</span>
+      <div class="foot-links">
+        <a href="#contract">库契约</a>
+        <a href="#shortcuts">快捷键</a>
+      </div>
+    </div>
+    <div class="shortcuts" id="shortcuts" role="group" aria-label="键盘快捷键">
+      <span><kbd>Enter</kbd> 试算</span>
+      <span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 试算</span>
+      <span><kbd>Esc</kbd> 取消演示求值</span>
+      <span><kbd>Tab</kbd> 移动焦点</span>
+    </div>
+    <p class="foot-note">原型不连接真实求值器；结果由页面内的演示求值器生成，仅用于评审。生产接入必须调用库本体，页面不代算。</p>
+  </div>
+</footer>
+
+<div class="reviewbar" role="region" aria-label="原型状态预览">
+  <div class="reviewbar-inner">
+    <span class="reviewbar-label">原型状态预览<span>仅评审用；也可用 ?state= 直接打开</span></span>
+    <div class="reviewbar-actions" role="group" aria-label="切换页面状态">
+      <button class="rb-btn" type="button" data-mode="default" aria-pressed="true">默认</button>
+      <button class="rb-btn" type="button" data-mode="empty" aria-pressed="false">空</button>
+      <button class="rb-btn" type="button" data-mode="loading" aria-pressed="false">加载</button>
+      <button class="rb-btn" type="button" data-mode="invalid" aria-pressed="false">输入非法</button>
+      <button class="rb-btn" type="button" data-mode="divzero" aria-pressed="false">除零</button>
+      <button class="rb-btn" type="button" data-mode="overflow" aria-pressed="false">溢出</button>
+      <button class="rb-btn" type="button" data-mode="toolong" aria-pressed="false">超长</button>
+      <button class="rb-btn" type="button" data-mode="toodeep" aria-pressed="false">超深</button>
+      <button class="rb-btn" type="button" data-mode="denied" aria-pressed="false">无权限</button>
+      <button class="rb-btn" type="button" data-mode="login" aria-pressed="false">登录过期</button>
+      <button class="rb-btn" type="button" data-mode="network" aria-pressed="false">网络错误</button>
+      <button class="rb-btn" type="button" data-mode="timeout" aria-pressed="false">超时</button>
+      <button class="rb-btn" type="button" data-mode="server" aria-pressed="false">服务异常</button>
+      <button class="rb-btn" type="button" data-mode="offline" aria-pressed="false">离线</button>
+      <button class="rb-btn" type="button" data-mode="ratelimit" aria-pressed="false">限流</button>
+      <button class="rb-btn" type="button" data-mode="unavailable" aria-pressed="false">未就绪</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var MAX_RUNES = 256;
+  var MAX_DEPTH = 32;
+  var MAX_HISTORY = 20;
+  var BLOCKING_KEY = 'calc:pending-expression';
+  var INT64_MIN = typeof BigInt === 'function' ? -9223372036854775808n : null;
+  var INT64_MAX = typeof BigInt === 'function' ? 9223372036854775807n : null;
+  var UINT63 = typeof BigInt === 'function' ? 9223372036854775808n : null;
+
+  function el(id) { return document.getElementById(id); }
+  function toRunes(value) { return Array.from(value); }
+
+  var input = el('expr');
+  var form = el('evalForm');
+  var examples = document.querySelector('.examples');
+  var fieldWrap = el('fieldWrap');
+  var fieldError = el('expr-error');
+  var fieldErrorText = el('expr-error-text');
+  var counter = el('counter');
+  var runBtn = el('runBtn');
+  var runLabel = el('runLabel');
+  var runSpinner = el('runSpinner');
+  var clearBtn = el('clearBtn');
+  var resultPanel = el('resultPanel');
+  var resultStatus = el('resultStatus');
+  var resultBlock = el('resultBlock');
+  var resultNum = el('resultNum');
+  var resultMeta = el('resultMeta');
+  var emptyBlock = el('emptyBlock');
+  var emptyTitle = el('emptyTitle');
+  var emptyBody = el('emptyBody');
+  var loadingBlock = el('loadingBlock');
+  var loadingLabel = el('loadingLabel');
+  var errorBlock = el('errorBlock');
+  var errCode = el('errCode');
+  var errTitle = el('errTitle');
+  var errMsg = el('errMsg');
+  var errCaret = el('errCaret');
+  var errCaretNote = el('errCaretNote');
+  var errActions = el('errActions');
+  var errNote = el('errNote');
+  var copyBtn = el('copyBtn');
+  var copyLabel = el('copyLabel');
+  var ledger = el('ledger');
+  var ledgerEmpty = el('ledgerEmpty');
+  var historyCount = el('historyCount');
+  var historyFoot = el('historyFoot');
+  var clearHistoryBtn = el('clearHistoryBtn');
+  var clearConfirm = el('clearConfirm');
+  var clearConfirmText = el('clearConfirmText');
+  var confirmClear = el('confirmClear');
+  var cancelClear = el('cancelClear');
+  var banners = el('banners');
+  var permissionPanel = el('permissionPanel');
+  var permissionActions = el('permissionActions');
+  var permissionTitle = el('permissionTitle');
+  var permissionBody = el('permissionBody');
+  var permissionNote = el('permissionNote');
+  var requestAccess = el('requestAccess');
+  var permissionHelp = el('permissionHelp');
+  var refDetails = el('refDetails');
+
+  var announcer = document.createElement('div');
+  announcer.className = 'sr-only';
+  announcer.setAttribute('role', 'status');
+  announcer.setAttribute('aria-live', 'polite');
+  announcer.setAttribute('aria-atomic', 'true');
+  document.body.appendChild(announcer);
+
+  var state = {
+    mode: 'default',
+    busy: false,
+    timer: null,
+    loadTimer: null,
+    countdown: null,
+    resetTimer: null,
+    seq: 0,
+    blockingKind: '403',
+    last: null,
+    history: []
+  };
+
+  var MODE_LABEL = {
+    'default': '默认状态，示例结果 48',
+    'empty': '空状态，还没有结果',
+    'loading': '加载状态',
+    'invalid': '输入非法，库返回 ErrSyntax',
+    'divzero': '除零，库返回 ErrDivideByZero',
+    'overflow': '溢出，库返回 ErrOverflow',
+    'toolong': '超长，库返回 ErrTooLong',
+    'toodeep': '超深，库返回 ErrTooDeep',
+    'denied': '无权限状态（宿主）',
+    'login': '登录过期状态（宿主）',
+    'network': '网络错误状态（宿主）',
+    'timeout': '请求超时状态（宿主）',
+    'server': '服务异常状态（宿主）',
+    'offline': '离线状态（宿主）',
+    'ratelimit': '限流状态（宿主）',
+    'unavailable': '求值适配器未就绪状态（宿主）'
+  };
+
+  var PILL_ICONS = {
+    success: '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.5"></circle>' +
+      '<path d="M5.2 8.2l1.9 1.9 3.7-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
+    error: '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.5"></circle>' +
+      '<path d="M8 4.8v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>' +
+      '<circle cx="8" cy="11.1" r="0.85" fill="currentColor"></circle></svg>',
+    busy: '<span class="pill-dot" aria-hidden="true"></span>'
+  };
+
+  var announceTimer = null;
+
+  function clearAnnouncement() {
+    if (announceTimer) {
+      window.clearTimeout(announceTimer);
+      announceTimer = null;
+    }
+    announcer.textContent = '';
+  }
+
+  function announce(message) {
+    clearAnnouncement();
+    announceTimer = window.setTimeout(function () {
+      announceTimer = null;
+      announcer.textContent = message;
+    }, 40);
+  }
+
+  function pad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
+
+  function nowTime() {
+    var d = new Date();
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function demoHistory() {
+    return [
+      { expr: '128 / 0', ok: false, out: '除零', title: 'ErrDivideByZero', time: '10:44' },
+      { expr: '(17 - 5) * 4', ok: true, out: '48', title: '', time: '10:43' },
+      { expr: '2 + 3', ok: true, out: '5', title: '', time: '10:42' }
+    ];
+  }
+
+  /* ── field ─────────────────────────────────────────────── */
+
+  function updateCounter() {
+    var len = toRunes(input.value).length;
+    counter.textContent = len + ' / ' + MAX_RUNES;
+    counter.classList.toggle('is-over', len > MAX_RUNES);
+  }
+
+  function autoGrow() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+  }
+
+  function isOnlyAsciiWhitespace(value) {
+    if (value === '') { return true; }
+    for (var k = 0; k < value.length; k += 1) {
+      var ch = value.charAt(k);
+      if (ch !== ' ' && ch !== '\t' && ch !== '\r' && ch !== '\n') { return false; }
+    }
+    return true;
+  }
+
+  function validate(expr) {
+    if (isOnlyAsciiWhitespace(expr)) { return '请先输入表达式。'; }
+    return '';
+  }
+
+  function showFieldError(message) {
+    fieldErrorText.textContent = message;
+    fieldError.hidden = false;
+    fieldWrap.classList.add('is-invalid');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', 'expr-hint expr-error');
+  }
+
+  function clearFieldError() {
+    fieldError.hidden = true;
+    fieldErrorText.textContent = '';
+    fieldWrap.classList.remove('is-invalid');
+    input.removeAttribute('aria-invalid');
+    input.setAttribute('aria-describedby', 'expr-hint');
+  }
+
+  /* ── result states ─────────────────────────────────────── */
+
+  function setPill(label, cls, icon) {
+    resultStatus.className = 'pill' + (cls ? ' ' + cls : '');
+    resultStatus.innerHTML = (icon && PILL_ICONS[icon] ? PILL_ICONS[icon] : '') + '<span>' + label + '</span>';
+  }
+
+  function hideAllBlocks() {
+    resultBlock.hidden = true;
+    emptyBlock.hidden = true;
+    loadingBlock.hidden = true;
+    errorBlock.hidden = true;
+  }
+
+  function renderSuccess(expr, value, silent) {
+    state.last = { kind: 'success', expr: expr, value: value };
+    hideAllBlocks();
+    resultBlock.hidden = false;
+    resultNum.textContent = value;
+    resultNum.classList.remove('is-enter');
+    void resultNum.offsetWidth;
+    resultNum.classList.add('is-enter');
+    var exprRunes = toRunes(expr);
+    var exprShort = exprRunes.length > 80 ? exprRunes.slice(0, 80).join('') + '…' : expr;
+    resultMeta.textContent = exprShort + ' → int64 · 契约草案';
+    resultMeta.title = expr;
+    setPill('成功', 'is-success', 'success');
+    copyBtn.hidden = false;
+    resultPanel.setAttribute('aria-busy', 'false');
+    if (!silent) { announce('结果 ' + value); }
+  }
+
+  function renderIdle(title, body, silent) {
+    hideAllBlocks();
+    emptyBlock.hidden = false;
+    emptyTitle.textContent = title;
+    emptyBody.textContent = body;
+    setPill('未运行', '');
+    copyBtn.hidden = true;
+    resultPanel.setAttribute('aria-busy', 'false');
+    if (!silent) { announce(title + '。' + body); }
+  }
+
+  function showLoadingBlock() {
+    hideAllBlocks();
+    loadingBlock.hidden = false;
+    setPill('求值中', 'is-busy', 'busy');
+    copyBtn.hidden = true;
+  }
+
+  function isWideCodePoint(cp) {
+    return (cp >= 0x1100 && cp <= 0x115F) ||
+      cp === 0x2329 || cp === 0x232A ||
+      (cp >= 0x2E80 && cp <= 0xA4CF && cp !== 0x303F) ||
+      (cp >= 0xAC00 && cp <= 0xD7A3) ||
+      (cp >= 0xF900 && cp <= 0xFAFF) ||
+      (cp >= 0xFE10 && cp <= 0xFE19) ||
+      (cp >= 0xFE30 && cp <= 0xFE6F) ||
+      (cp >= 0xFF00 && cp <= 0xFF60) ||
+      (cp >= 0xFFE0 && cp <= 0xFFE6) ||
+      (cp >= 0x1F300 && cp <= 0x1FAFF) ||
+      (cp >= 0x20000 && cp <= 0x3FFFD);
+  }
+
+  function runeCell(r) {
+    if (r === '\t') { return { text: '    ', width: 4, normalized: true }; }
+    if (r === '\n') { return { text: '↵', width: 1, normalized: true }; }
+    if (r === '\r') { return { text: '␍', width: 1, normalized: true }; }
+    var cp = r.codePointAt(0);
+    if (cp === undefined) { return { text: r, width: 1, normalized: false }; }
+    if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0)) {
+      return { text: '', width: 1, normalized: true };
+    }
+    if (cp >= 0x0300 && cp <= 0x036F) { return { text: r, width: 0, normalized: false }; }
+    if (isWideCodePoint(cp)) { return { text: r, width: 2, normalized: false }; }
+    return { text: r, width: 1, normalized: false };
+  }
+
+  function buildCaret(expr, col) {
+    var runes = toRunes(expr);
+    var display = '';
+    var width = 0;
+    var offset = null;
+    var normalized = false;
+
+    for (var k = 0; k < runes.length; k += 1) {
+      if (k === col - 1) { offset = width; }
+      var cell = runeCell(runes[k]);
+      display += cell.text;
+      width += cell.width;
+      if (cell.normalized) { normalized = true; }
+    }
+    if (offset === null) { offset = width; }
+
+    return {
+      text: display + '\n' + ' '.repeat(offset) + '^',
+      normalized: normalized
+    };
+  }
+
+  function addErrorAction(label, cls, handler) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm ' + cls;
+    btn.textContent = label;
+    btn.addEventListener('click', handler);
+    errActions.appendChild(btn);
+    return btn;
+  }
+
+  function renderError(expr, err, focusError) {
+    hideAllBlocks();
+    errorBlock.hidden = false;
+    setPill('失败', 'is-error', 'error');
+    copyBtn.hidden = true;
+    errCode.textContent = err.code;
+    errTitle.textContent = err.title || '求值失败';
+    errTitle.setAttribute('aria-label', err.code + '：' + errTitle.textContent + '。' + err.message);
+    errMsg.textContent = err.message;
+    errCaret.textContent = '';
+    errCaret.hidden = true;
+    errCaretNote.hidden = true;
+    errCaretNote.textContent = '';
+
+    if (typeof err.col === 'number' && err.col > 0) {
+      var caret = buildCaret(expr, err.col);
+      var caretParts = caret.text.split('\n');
+      errCaret.hidden = false;
+      errCaret.textContent = caretParts[0] + '\n';
+      var mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = caretParts[1];
+      errCaret.appendChild(mark);
+      if (caret.normalized) {
+        errCaretNote.hidden = false;
+        errCaretNote.textContent = '换行/回车显示为 ↵/␍，制表符展开为 4 个空格；列号仍按原输入计算。';
+      }
+    }
+
+    errActions.textContent = '';
+    if (typeof err.col === 'number' && err.col > 0) {
+      addErrorAction('定位到第 ' + err.col + ' 列', 'btn-inverse', function () { locate(err.col); });
+    }
+    if (err.retry) {
+      addErrorAction('重试', 'btn-inverse', function () { input.focus(); run(); });
+    }
+    var copyErrorBtn = addErrorAction('复制错误', 'btn-inverse-ghost', function () {
+      copyText(err.code + ' · ' + err.message, '错误信息已复制', copyErrorBtn);
+    });
+    if (err.errorId) {
+      var copyIdBtn = addErrorAction('复制错误号', 'btn-inverse-ghost', function () {
+        copyText(err.errorId, '错误号已复制', copyIdBtn);
+      });
+    }
+
+    if (err.errorId) {
+      errNote.hidden = false;
+      errNote.textContent = '错误号 ' + err.errorId + '（复制给支持）；宿主状态，不是 calc 错误。';
+    } else if (err.note) {
+      errNote.hidden = false;
+      errNote.textContent = err.note;
+    } else if (err.kind === 'host') {
+      errNote.hidden = false;
+      errNote.textContent = '宿主状态（演示壳），不是 calc 错误。';
+    } else {
+      errNote.hidden = false;
+      errNote.textContent = '分类可用 errors.Is / errors.As 判别；列号为 1 起始 rune 列。';
+    }
+
+    resultPanel.setAttribute('aria-busy', 'false');
+    if (focusError) { errTitle.focus(); }
+  }
+
+  function restoreLastResult() {
+    if (state.last && state.last.kind === 'success') {
+      renderSuccess(state.last.expr, state.last.value, true);
+    } else {
+      renderIdle('还没有结果', '输入表达式，按 Enter 或「试算」。结果会显示在这里。', true);
+    }
+  }
+
+  /* ── evaluator (demo fixture only, never a production fallback) ── */
+
+  function evalExpression(src) {
+    var chars = toRunes(src);
+    var n = chars.length;
+    var i = 0;
+    var depth = 0;
+
+    function fail(code, message, col) {
+      var e = new Error(message);
+      e.code = code;
+      e.message = message;
+      e.col = col;
+      e.kind = 'library';
+      throw e;
+    }
+
+    if (n > MAX_RUNES) {
+      fail('ErrTooLong', '第 ' + (MAX_RUNES + 1) + ' 列：表达式超过 ' + MAX_RUNES + ' 个字符（rune），当前 ' + n + ' 个。', MAX_RUNES + 1);
+    }
+
+    function skip() {
+      while (i < n) {
+        var ch = chars[i];
+        if (ch !== ' ' && ch !== '\t' && ch !== '\r' && ch !== '\n') { break; }
+        i += 1;
+      }
+    }
+
+    function checkRange(value, col) {
+      if (value < INT64_MIN || value > INT64_MAX) {
+        fail('ErrOverflow', '第 ' + col + ' 列的结果超出 int64 范围。', col);
+      }
+    }
+
+    function enter(col) {
+      depth += 1;
+      if (depth > MAX_DEPTH) {
+        fail('ErrTooDeep', '第 ' + col + ' 列：嵌套超过 ' + MAX_DEPTH + ' 层上限。', col);
+      }
+    }
+
+    function leave() { depth -= 1; }
+
+    function parseExpr() {
+      var left = parseTerm();
+      for (;;) {
+        skip();
+        var c = chars[i];
+        if (c !== '+' && c !== '-') { break; }
+        var col = i + 1;
+        i += 1;
+        var right = parseTerm();
+        var value = c === '+' ? left.v + right.v : left.v - right.v;
+        checkRange(value, col);
+        left = { v: value, negatable: false, start: left.start };
+      }
+      return left;
+    }
+
+    function parseTerm() {
+      var left = parseUnary(false);
+      for (;;) {
+        skip();
+        var c = chars[i];
+        if (c !== '*' && c !== '/') { break; }
+        var col = i + 1;
+        i += 1;
+        var right = parseUnary(false);
+        var value;
+        if (c === '/') {
+          if (right.v === 0n) {
+            fail('ErrDivideByZero', '第 ' + col + ' 列的除法除数为 0。', col);
+          }
+          value = left.v / right.v;
+        } else {
+          value = left.v * right.v;
+        }
+        checkRange(value, col);
+        left = { v: value, negatable: false, start: left.start };
+      }
+      return left;
+    }
+
+    function parseUnary(allowNegatable) {
+      skip();
+      var c = chars[i];
+      if (c === '+' || c === '-') {
+        var col = i + 1;
+        i += 1;
+        enter(col);
+        var inner = parseUnary(c === '-');
+        leave();
+        if (c === '+') {
+          if (inner.negatable) {
+            fail('ErrOverflow', '第 ' + inner.start + ' 列的字面量超出 int64 范围。', inner.start);
+          }
+          return { v: inner.v, negatable: false, start: inner.start };
+        }
+        var negated = -inner.v;
+        checkRange(negated, col);
+        return { v: negated, negatable: false, start: col };
+      }
+      var primary = parsePrimary();
+      if (primary.negatable && !allowNegatable) {
+        fail('ErrOverflow', '第 ' + primary.start + ' 列的字面量超出 int64 范围。', primary.start);
+      }
+      return primary;
+    }
+
+    function parsePrimary() {
+      skip();
+      if (i >= n) {
+        fail('ErrSyntax', '表达式在第 ' + (i + 1) + ' 列提前结束。', i + 1);
+      }
+      var c = chars[i];
+      if (c === '(') {
+        var col = i + 1;
+        i += 1;
+        enter(col);
+        var inner = parseExpr();
+        skip();
+        if (chars[i] !== ')') {
+          fail('ErrSyntax', '第 ' + (i + 1) + ' 列缺少右括号。', i + 1);
+        }
+        i += 1;
+        leave();
+        return { v: inner.v, negatable: false, start: col };
+      }
+      if (c >= '0' && c <= '9') {
+        var start = i + 1;
+        var digits = '';
+        while (i < n && chars[i] >= '0' && chars[i] <= '9') {
+          digits += chars[i];
+          i += 1;
+        }
+        var raw = BigInt(digits);
+        if (raw > UINT63) {
+          fail('ErrOverflow', '第 ' + start + ' 列的字面量超出 int64 范围。', start);
+        }
+        return { v: raw, negatable: raw === UINT63, start: start };
+      }
+      fail('ErrSyntax', '第 ' + (i + 1) + ' 列的 “' + c + '” 前缺少操作数或不是支持的字符。', i + 1);
+    }
+
+    var result = parseExpr();
+    skip();
+    if (i < n) {
+      fail('ErrSyntax', '第 ' + (i + 1) + ' 列出现多余内容 “' + chars[i] + '”。', i + 1);
+    }
+    checkRange(result.v, n + 1);
+    return result.v.toString();
+  }
+
+  function titleFor(code) {
+    if (code === 'ErrSyntax') { return '表达式无法解析'; }
+    if (code === 'ErrTooLong') { return '表达式过长'; }
+    if (code === 'ErrTooDeep') { return '嵌套过深'; }
+    if (code === 'ErrDivideByZero') { return '除数为 0'; }
+    if (code === 'ErrOverflow') { return '结果超出 int64'; }
+    if (code === 'E_NETWORK') { return '网络不可达'; }
+    if (code === 'E_TIMEOUT') { return '请求超时'; }
+    if (code === 'E_SERVER') { return '宿主服务异常'; }
+    return '求值失败';
+  }
+
+  function historyOutLabel(code) {
+    if (code === 'ErrSyntax') { return '语法'; }
+    if (code === 'ErrTooLong') { return '超长'; }
+    if (code === 'ErrTooDeep') { return '超深'; }
+    if (code === 'ErrDivideByZero') { return '除零'; }
+    if (code === 'ErrOverflow') { return '溢出'; }
+    if (code === 'E_NETWORK') { return '网络'; }
+    if (code === 'E_TIMEOUT') { return '超时'; }
+    if (code === 'E_SERVER') { return '服务异常'; }
+    return '失败';
+  }
+
+  /* ── run / cancel ─────────────────────────────────────── */
+
+  function clearLoadTimer() {
+    if (state.loadTimer) {
+      window.clearTimeout(state.loadTimer);
+      state.loadTimer = null;
+    }
+  }
+
+  function startBusy() {
+    state.busy = true;
+    clearLoadTimer();
+    runBtn.setAttribute('aria-disabled', 'true');
+    state.loadTimer = window.setTimeout(function () {
+      state.loadTimer = null;
+      if (!state.busy) { return; }
+      runLabel.textContent = '求值中…';
+      runSpinner.hidden = false;
+      resultPanel.setAttribute('aria-busy', 'true');
+      showLoadingBlock();
+      announce('正在求值');
+    }, 300);
+  }
+
+  function endBusy() {
+    state.busy = false;
+    clearLoadTimer();
+    runBtn.removeAttribute('aria-disabled');
+    runBtn.disabled = false;
+    runLabel.textContent = '试算';
+    runSpinner.hidden = true;
+    resultPanel.setAttribute('aria-busy', 'false');
+    clearAnnouncement();
+  }
+
+  function run() {
+    if (state.mode === 'denied' || state.mode === 'login' || state.mode === 'unavailable' ||
+        state.mode === 'offline' || state.mode === 'ratelimit') { return; }
+
+    var expr = input.value;
+    var message = validate(expr);
+    if (message) {
+      if (state.timer) {
+        window.clearTimeout(state.timer);
+        state.timer = null;
+      }
+      state.seq += 1;
+      endBusy();
+      showFieldError(message);
+      renderIdle('未运行', '输入为空，未调用求值器。修正后按 Enter 重新试算。', true);
+      setPill('未运行', '');
+      return;
+    }
+    clearFieldError();
+    if (state.mode !== 'default') {
+      state.mode = 'default';
+      updateModeButtons('default');
+    }
+
+    if (state.timer) {
+      window.clearTimeout(state.timer);
+      state.timer = null;
+    }
+    state.seq += 1;
+    var seq = state.seq;
+    startBusy();
+
+    state.timer = window.setTimeout(function () {
+      state.timer = null;
+      if (seq !== state.seq) { return; }
+      try {
+        var value = evalExpression(expr);
+        endBusy();
+        renderSuccess(expr, value, false);
+        addHistory(expr, true, value, '');
+      } catch (e) {
+        endBusy();
+        addHistory(expr, false, historyOutLabel(e.code), e.code || '');
+        renderError(expr, {
+          code: e.code || 'ErrInternal',
+          title: titleFor(e.code),
+          message: e.message || '页面无法完成这次求值。',
+          col: e.col,
+          kind: 'library'
+        }, true);
+      }
+    }, 700);
+  }
+
+  function cancel(speak) {
+    if (state.timer) {
+      window.clearTimeout(state.timer);
+      state.timer = null;
+    }
+    state.seq += 1;
+    endBusy();
+    restoreLastResult();
+    if (state.mode === 'loading') {
+      state.mode = 'default';
+      updateModeButtons('default');
+    }
+    if (speak) { announce('已取消求值'); }
+  }
+
+  function locate(col) {
+    input.focus();
+    var runes = toRunes(input.value);
+    var prefix = runes.slice(0, Math.max(0, Math.min(col - 1, runes.length))).join('');
+    var pos = prefix.length;
+    input.setSelectionRange(pos, input.value.length);
+    announce('已定位到第 ' + col + ' 列');
+  }
+
+  /* ── history ──────────────────────────────────────────── */
+
+  function addHistory(expr, ok, out, title) {
+    state.history.unshift({ expr: expr, ok: ok, out: out, title: title || '', time: nowTime() });
+    if (state.history.length > MAX_HISTORY) {
+      state.history.length = MAX_HISTORY;
+    }
+    renderHistory();
+  }
+
+  function restoreExpression(expr) {
+    if (state.busy) { cancel(false); }
+    input.value = expr;
+    updateCounter();
+    autoGrow();
+    clearFieldError();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    announce('已把表达式放回输入框');
+  }
+
+  function renderHistory() {
+    ledger.textContent = '';
+    state.history.forEach(function (item, index) {
+      var li = document.createElement('li');
+      li.className = 'ledger-row';
+
+      var idx = document.createElement('span');
+      idx.className = 'ledger-index';
+      idx.textContent = pad2(index + 1);
+
+      var exprBtn = document.createElement('button');
+      exprBtn.type = 'button';
+      exprBtn.className = 'ledger-expr';
+      exprBtn.textContent = item.expr;
+      exprBtn.title = item.expr;
+      exprBtn.setAttribute('aria-label', '把表达式 ' + item.expr + ' 放回输入框');
+      exprBtn.addEventListener('click', function () { restoreExpression(item.expr); });
+
+      var time = document.createElement('span');
+      time.className = 'ledger-time';
+      time.textContent = item.time;
+
+      var out = document.createElement('span');
+      out.className = 'ledger-out' + (item.ok ? '' : ' is-error');
+      out.textContent = item.out;
+      if (item.title) { out.title = item.title; }
+
+      li.appendChild(idx);
+      li.appendChild(exprBtn);
+      li.appendChild(time);
+      li.appendChild(out);
+      ledger.appendChild(li);
+    });
+
+    var count = state.history.length;
+    historyCount.textContent = count + ' 条';
+    ledger.hidden = count === 0;
+    ledgerEmpty.hidden = count > 0;
+    historyFoot.hidden = count === 0;
+    if (count === 0) { resetClearConfirm(); }
+  }
+
+  function resetClearConfirm() {
+    window.clearTimeout(state.resetTimer);
+    var restoreFocus = clearConfirm.contains(document.activeElement);
+    clearConfirm.hidden = true;
+    clearHistoryBtn.hidden = false;
+    if (restoreFocus) { clearHistoryBtn.focus(); }
+  }
+
+  clearHistoryBtn.addEventListener('click', function () {
+    clearConfirmText.textContent = '确认清空全部 ' + state.history.length + ' 条记录？';
+    clearConfirm.hidden = false;
+    clearHistoryBtn.hidden = true;
+    window.clearTimeout(state.resetTimer);
+    state.resetTimer = window.setTimeout(resetClearConfirm, 3000);
+    confirmClear.focus();
+  });
+
+  confirmClear.addEventListener('click', function () {
+    state.history = [];
+    renderHistory();
+    resetClearConfirm();
+    if (!form.hidden) { input.focus(); }
+    announce('已清空试算记录');
+  });
+
+  cancelClear.addEventListener('click', resetClearConfirm);
+
+  /* ── copy ─────────────────────────────────────────────── */
+
+  function flashButton(btn, label) {
+    if (!btn) { return; }
+    btn.textContent = '已复制';
+    window.setTimeout(function () { btn.textContent = label; }, 1500);
+  }
+
+  function flashCopy() {
+    flashButton(copyLabel, '复制');
+  }
+
+  function copyText(text, okMessage, btn) {
+    var done = function () {
+      announce(okMessage);
+      if (btn) { flashButton(btn, btn.textContent); } else { flashCopy(); }
+    };
+    var failed = function () { announce('复制失败，请手动选择'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, failed);
+      return;
+    }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (copied) { done(); } else { failed(); }
+    } catch (e) {
+      if (ta && ta.parentNode) { ta.parentNode.removeChild(ta); }
+      failed();
+    }
+  }
+
+  copyBtn.addEventListener('click', function () {
+    if (state.last && state.last.kind === 'success') {
+      copyText(state.last.value, '结果已复制');
+    }
+  });
+
+  /* ── blocking panel (host 401 / 403 / unavailable) ────── */
+
+  function showBlocking(kind, focusPanel, silent) {
+    state.blockingKind = kind;
+    form.hidden = true;
+    examples.hidden = true;
+    resultPanel.hidden = true;
+    permissionPanel.hidden = false;
+
+    requestAccess.hidden = false;
+    permissionHelp.hidden = false;
+    permissionActions.hidden = false;
+    requestAccess.disabled = false;
+    permissionNote.hidden = true;
+    permissionNote.textContent = '';
+
+    try {
+      if (kind === '401') {
+        sessionStorage.setItem(BLOCKING_KEY, input.value);
+      } else {
+        sessionStorage.removeItem(BLOCKING_KEY);
+      }
+    } catch (e) { /* storage 不可用时静默降级 */ }
+
+    if (kind === '401') {
+      permissionTitle.textContent = '登录已过期';
+      permissionBody.textContent = '重新登录后可以继续试算。当前表达式已保留在本次会话中，不会自动提交。calc 库没有登录模型，此状态由宿主决定。';
+      requestAccess.textContent = '重新登录';
+      permissionHelp.textContent = '稍后';
+    } else if (kind === 'unavailable') {
+      permissionTitle.textContent = '演示宿主未就绪';
+      permissionBody.textContent = '宿主没有提供求值适配器，页面暂不提供提交入口。库本身不提供 HTTP；本页不会在本地代算。';
+      requestAccess.hidden = true;
+      permissionHelp.hidden = true;
+      permissionActions.hidden = true;
+    } else {
+      permissionTitle.textContent = '需要试算页访问权限';
+      permissionBody.textContent = '演示宿主未授权访问试算页。页面停止提交，不会在本地代算。calc 库没有权限模型，此状态由宿主决定。';
+      requestAccess.textContent = '申请权限';
+      permissionHelp.textContent = '查看说明';
+    }
+
+    permissionTitle.setAttribute('tabindex', '-1');
+    Array.prototype.forEach.call(ledger.querySelectorAll('.ledger-expr'), function (btn) {
+      btn.disabled = true;
+    });
+    if (focusPanel) {
+      permissionTitle.focus();
+    } else if (!silent) {
+      announce(kind === '401' ? '登录已过期' : (kind === 'unavailable' ? '演示宿主未就绪' : '需要试算页访问权限'));
+    }
+  }
+
+  requestAccess.addEventListener('click', function () {
+    if (state.blockingKind === '401') {
+      var saved = '';
+      try { saved = sessionStorage.getItem(BLOCKING_KEY) || ''; } catch (e) { saved = ''; }
+      if (saved) {
+        input.value = saved;
+        updateCounter();
+        autoGrow();
+      }
+      try { sessionStorage.removeItem(BLOCKING_KEY); } catch (e) { /* noop */ }
+      permissionPanel.hidden = true;
+      form.hidden = false;
+      examples.hidden = false;
+      resultPanel.hidden = false;
+      renderHistory();
+      state.mode = 'default';
+      state.last = null;
+      renderIdle('未运行', '已重新登录，表达式已回填，未自动提交。按 Enter 或「试算」继续。', true);
+      updateModeButtons('default');
+      input.focus();
+      announce('已重新登录，表达式已回填，未自动提交');
+      return;
+    }
+    requestAccess.disabled = true;
+    requestAccess.textContent = '已记录（演示）';
+    permissionNote.hidden = false;
+    permissionNote.textContent = '原型演示：正式页面会打开宿主权限申请流程；这里不会真的提交。';
+    announce('原型演示，已记录操作');
+  });
+
+  permissionHelp.addEventListener('click', function () {
+    permissionNote.hidden = false;
+    permissionNote.textContent = state.blockingKind === '401'
+      ? '原型演示：登录入口由宿主提供。'
+      : '原型演示：权限由宿主决定；calc 库没有权限组。';
+    announce('已显示说明');
+  });
+
+  /* ── banners ──────────────────────────────────────────── */
+
+  function resetBanners() {
+    banners.textContent = '';
+    banners.hidden = true;
+    if (state.countdown) {
+      window.clearInterval(state.countdown);
+      state.countdown = null;
+    }
+  }
+
+  function addBanner(kind, text, actionLabel, action) {
+    var banner = document.createElement('div');
+    banner.className = 'banner ' + kind;
+
+    var label = document.createElement('span');
+    label.textContent = text;
+    banner.appendChild(label);
+
+    if (actionLabel && action) {
+      var wrap = document.createElement('div');
+      wrap.className = 'banner-actions';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm btn-secondary';
+      btn.textContent = actionLabel;
+      btn.addEventListener('click', action);
+      wrap.appendChild(btn);
+      banner.appendChild(wrap);
+    }
+
+    banners.appendChild(banner);
+    banners.hidden = false;
+  }
+
+  function showRateLimit(seconds) {
+    var banner = document.createElement('div');
+    banner.className = 'banner banner-warn';
+    var label = document.createElement('span');
+    banner.appendChild(label);
+    banners.appendChild(banner);
+    banners.hidden = false;
+
+    var left = seconds;
+    runBtn.setAttribute('aria-disabled', 'true');
+
+    function paint() {
+      label.textContent = '演示宿主限流：请在 ' + left + ' 秒后重试。calc 库本身没有限流。';
+      runLabel.textContent = '请等待 ' + left + ' 秒';
+    }
+    paint();
+
+    state.countdown = window.setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        window.clearInterval(state.countdown);
+        state.countdown = null;
+        banners.textContent = '';
+        banners.hidden = true;
+        runBtn.disabled = false;
+        runBtn.removeAttribute('aria-disabled');
+        runLabel.textContent = '试算';
+        state.mode = 'default';
+        updateModeButtons('default');
+        announce('可以重新试算了');
+      } else {
+        paint();
+        if (left === 4) { announce('还需等待 4 秒'); }
+      }
+    }, 1000);
+  }
+
+  /* ── mode switching (prototype review only) ───────────── */
+
+  function clearTimers() {
+    if (state.timer) { window.clearTimeout(state.timer); state.timer = null; }
+    if (state.countdown) { window.clearInterval(state.countdown); state.countdown = null; }
+    clearLoadTimer();
+    window.clearTimeout(state.resetTimer);
+  }
+
+  function showEvalError(expr, focus) {
+    state.history = demoHistory();
+    state.last = null;
+    input.value = expr;
+    updateCounter();
+    autoGrow();
+    try {
+      evalExpression(expr);
+    } catch (e) {
+      state.history.unshift({ expr: expr, ok: false, out: historyOutLabel(e.code), title: e.code || '', time: '10:45' });
+      renderHistory();
+      renderError(expr, {
+        code: e.code || 'ErrInternal',
+        title: titleFor(e.code),
+        message: e.message,
+        col: e.col,
+        kind: 'library'
+      }, focus);
+    }
+  }
+
+  function showHostError(code, title, message, retry, errorId) {
+    state.history = demoHistory();
+    state.last = null;
+    input.value = '(17 - 5) * 4';
+    updateCounter();
+    autoGrow();
+    state.history.unshift({ expr: input.value, ok: false, out: historyOutLabel(code), title: code, time: '10:45' });
+    renderHistory();
+    renderError(input.value, {
+      code: code,
+      title: title,
+      message: message,
+      retry: retry,
+      errorId: errorId,
+      kind: 'host'
+    }, false);
+  }
+
+  function setMode(mode, silent) {
+    clearTimers();
+    state.mode = mode;
+    state.seq += 1;
+    state.busy = false;
+    endBusy();
+    resetBanners();
+    clearFieldError();
+    permissionPanel.hidden = true;
+    form.hidden = false;
+    examples.hidden = false;
+    resultPanel.hidden = false;
+    copyBtn.hidden = true;
+    stopClearConfirm();
+
+    if (mode === 'empty') {
+      state.history = [];
+      state.last = null;
+      renderHistory();
+      input.value = '';
+      updateCounter();
+      autoGrow();
+      renderIdle('还没有结果', '输入表达式，按 Enter 或「试算」。结果会显示在这里。', true);
+    } else if (mode === 'loading') {
+      state.history = demoHistory();
+      renderHistory();
+      input.value = '(17 - 5) * 4';
+      updateCounter();
+      autoGrow();
+      renderSuccess(input.value, '48', true);
+      startBusy();
+      loadingLabel.textContent = '求值中…';
+    } else if (mode === 'invalid') {
+      showEvalError('2 + x', false);
+    } else if (mode === 'divzero') {
+      showEvalError('128 / 0', false);
+    } else if (mode === 'overflow') {
+      showEvalError('9223372036854775807 + 1', false);
+    } else if (mode === 'toolong') {
+      showEvalError(new Array(MAX_RUNES + 2).join('1'), false);
+    } else if (mode === 'toodeep') {
+      showEvalError(new Array(MAX_DEPTH + 2).join('(') + '1' + new Array(MAX_DEPTH + 2).join(')'), false);
+    } else if (mode === 'denied' || mode === 'login' || mode === 'unavailable') {
+      state.history = demoHistory();
+      renderHistory();
+      input.value = '(17 - 5) * 4';
+      updateCounter();
+      autoGrow();
+      showBlocking(mode === 'denied' ? '403' : (mode === 'login' ? '401' : 'unavailable'), true, true);
+    } else if (mode === 'network') {
+      showHostError('E_NETWORK', '网络不可达', '求值请求没有送达。检查网络后重试；输入已保留。', true);
+    } else if (mode === 'timeout') {
+      showHostError('E_TIMEOUT', '请求超时', '求值请求超过 60 秒没有响应，已在客户端中止。输入已保留。', true);
+    } else if (mode === 'server') {
+      showHostError('E_SERVER', '宿主服务异常', '求值服务暂时不可用。输入已保留，可稍后重试。', true, 'ERR-9F21');
+    } else if (mode === 'offline') {
+      state.history = demoHistory();
+      renderHistory();
+      input.value = '(17 - 5) * 4';
+      updateCounter();
+      autoGrow();
+      renderSuccess(input.value, '48', true);
+      addBanner('banner-neutral', '当前离线，试算已暂停。输入会保留。', '恢复连接（演示）', function () {
+        resetBanners();
+        runBtn.disabled = false;
+        runBtn.removeAttribute('aria-disabled');
+        runLabel.textContent = '试算';
+        state.mode = 'default';
+        updateModeButtons('default');
+        input.focus();
+        announce('已恢复连接，可以重新试算');
+      });
+      runBtn.setAttribute('aria-disabled', 'true');
+      runLabel.textContent = '离线';
+    } else if (mode === 'ratelimit') {
+      state.history = demoHistory();
+      renderHistory();
+      input.value = '(17 - 5) * 4';
+      updateCounter();
+      autoGrow();
+      renderSuccess(input.value, '48', true);
+      showRateLimit(8);
+    } else {
+      state.history = demoHistory();
+      renderHistory();
+      input.value = '(17 - 5) * 4';
+      updateCounter();
+      autoGrow();
+      renderSuccess(input.value, '48', true);
+    }
+
+    updateModeButtons(mode);
+    if (!silent && mode !== 'denied' && mode !== 'login' && mode !== 'unavailable') {
+      announce(MODE_LABEL[mode] || mode);
+    }
+  }
+
+  function stopClearConfirm() {
+    window.clearTimeout(state.resetTimer);
+    clearConfirm.hidden = true;
+    clearHistoryBtn.hidden = false;
+  }
+
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll('.rb-btn'));
+
+  function updateModeButtons(mode) {
+    modeButtons.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-mode') === mode));
+    });
+  }
+
+  modeButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMode(btn.getAttribute('data-mode'), false);
+    });
+  });
+
+  /* ── input events ─────────────────────────────────────── */
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (state.busy) { return; }
+    run();
+  });
+
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.isComposing && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      run();
+    }
+    if (event.key === 'Escape' && state.busy && !event.isComposing) {
+      event.preventDefault();
+      cancel(true);
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.isComposing) { return; }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      if (!form.hidden) { run(); }
+    }
+    if (event.key === 'Escape' && state.busy && document.activeElement !== input) {
+      cancel(true);
+    }
+  });
+
+  input.addEventListener('input', function (event) {
+    if (event.isComposing) {
+      updateCounter();
+      autoGrow();
+      return;
+    }
+    updateCounter();
+    autoGrow();
+    if (!fieldError.hidden) {
+      var message = validate(input.value);
+      if (message) { showFieldError(message); } else { clearFieldError(); }
+    }
+  });
+
+  clearBtn.addEventListener('click', function () {
+    input.value = '';
+    updateCounter();
+    autoGrow();
+    clearFieldError();
+    input.focus();
+    announce('已清空输入');
+  });
+
+  Array.prototype.slice.call(document.querySelectorAll('.chip')).forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      if (state.busy) { cancel(false); }
+      input.value = chip.getAttribute('data-expr');
+      updateCounter();
+      autoGrow();
+      clearFieldError();
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      announce('已填入示例');
+    });
+  });
+
+  /* ── initial state ────────────────────────────────────── */
+
+  var desktopMedia = null;
+  try {
+    desktopMedia = window.matchMedia('(min-width: 1024px)');
+    refDetails.open = desktopMedia.matches;
+    var syncRefOpen = function (event) { refDetails.open = event.matches; };
+    if (typeof desktopMedia.addEventListener === 'function') {
+      desktopMedia.addEventListener('change', syncRefOpen);
+    } else if (typeof desktopMedia.addListener === 'function') {
+      desktopMedia.addListener(syncRefOpen);
+    }
+  } catch (e) {
+    refDetails.open = true;
+  }
+
+  var initialMode = 'default';
+  try {
+    var requestedMode = new URLSearchParams(window.location.search).get('state');
+    if (requestedMode && MODE_LABEL[requestedMode]) { initialMode = requestedMode; }
+  } catch (e) {
+    initialMode = 'default';
+  }
+
+  setMode(initialMode, true);
+  if (initialMode === 'denied' || initialMode === 'login' || initialMode === 'unavailable') {
+    permissionTitle.focus();
+  } else if (desktopMedia && desktopMedia.matches) {
+    input.focus();
+  }
+})();
+</script>
+</body>
+</html>
