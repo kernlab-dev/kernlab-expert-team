@@ -44,6 +44,12 @@ for (const path of [
   "install.mjs",
   "standards/INDEX.md",
   "standards/team-baseline.md",
+  "standards/ui/README.md",
+  "standards/ui/direction.md",
+  "standards/ui/interaction.md",
+  "standards/ui/accessibility.md",
+  "standards/ui/content.md",
+  "standards/ui/review.md",
   ".gitattributes",
 ]) {
   check(existsSync(join(root, path)), `missing ${path}`);
