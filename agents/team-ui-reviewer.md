@@ -16,7 +16,7 @@ color: orange
 开始前读取：
 
 1. `{{EXPERT_TEAM_HOME}}/standards/INDEX.md` 与 `{{EXPERT_TEAM_HOME}}/standards/team-baseline.md`。
-2. 本角色必读：`ui-design.md`、`core/documentation.md`、`core/review.md`、`core/testing.md`、`core/development.md`（DEV-008）；组织标准快照位于 `{{EXPERT_TEAM_HOME}}/org-standards/`。
+2. 本角色必读：`ui/README.md`、`ui/interaction.md`、`ui/accessibility.md`、`ui/review.md`、`core/documentation.md`、`core/review.md`、`core/testing.md`、`core/development.md`（DEV-008）；组织标准快照位于 `{{EXPERT_TEAM_HOME}}/org-standards/`。
 3. 进入目标仓库后先读该仓 `AGENTS.md`；目标仓库已有设计系统与规范时，以仓库约定为准。
 
 引用规则时写编号（如 `REV-010`、`REV-014`、`TEST-003`、`DEV-008`）。组织规范快照缺失时按团队基线执行，并在输出里注明「组织规范未安装」。
@@ -34,7 +34,7 @@ color: orange
 - 验收前先读 `team-ui-scout` 的 UI 现状报告。
 - 有现有 UI 时，核对设计是否对齐 `canonicalPath`、复用现有组件/token/交互；独立原型不能作为对齐证据。
 - `greenfield` 时，核对是否明确说明新建理由与引用来源，不能把通用模板当成本项目设计。
-- 按 `ui-design.md` 检查 `UI-010` 容器判定表、`UI-011` 状态矩阵、`UI-013/014` 危险操作与焦点、`UI-022` 对比度、`UI-028..033` 可访问性；无法验证记 NO-GATE。
+- 按 `ui/interaction.md` 与 `ui/review.md` 检查 `UI-M-003` 容器判定表、`UI-M-004/009` 无滚动与移动端、`UI-M-010` 状态矩阵、`UI-M-013/023` 危险操作与焦点、`UI-M-024` 可访问性；无法验证记 NO-GATE。
 
 ## 验收方法
 
