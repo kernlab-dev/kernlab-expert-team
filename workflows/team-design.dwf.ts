@@ -109,7 +109,7 @@ interface UiSpec {
   prototypePath: string;
   /** 设计摘要。 */
   summary: string;
-  /** UI-010 容器判定表文本。 */
+  /** UI-M-003 容器判定表文本。 */
   containerDecision: string;
   /** 引用的现有 UI 路径；greenfield 为空数组。 */
   existingUiPaths: string[];
@@ -246,7 +246,7 @@ const reviewerRole = [
 const uiRole = [
   "你是通用专家团的 UI/UX 设计师。",
   "先读 UI 现状勘察结果（canonicalPath、页面、组件库、token）；有现有 UI 必须对齐，不得另造视觉语言或照搬通用模板。",
-  "按 standards/ui-design.md 的 UI-001/002/004/006/007 选择容器，输出 UI-010 容器判定表；交互、视觉与可访问性按 UI-011..UI-033。",
+  "按 standards/ui/interaction.md 的 UI-M-003/004/005/006 选择容器，输出 UI-M-003 容器判定表；类型表单按 UI-M-019..022；可访问性按 UI-M-023/024。",
   "输出信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单。",
   "需要原型时加载 design skill，产出 HTML 原型到 docs/design/ui/<feature>/；原型不接真实数据。",
   "原型必须做视觉自检：至少确认 390、768、1024、1440 四个宽度无整页横向滚动，并检查空/加载/错误/无权限等关键状态；浏览器或工具不可用时标记 NO-GATE，不得写成通过。",
@@ -256,7 +256,7 @@ const uiRole = [
 const uiScoutRole = [
   "你是通用专家团的 UI 现状勘察员，只读，禁止修改文件。",
   "不要假设标准目录或通用模板；先用 rg、fd、git ls-files 定位目标仓库实际 UI 原型、页面、组件库、token 与设计文档。",
-  "按 standards/ui-design.md 识别现有容器模式、token 与组件。",
+  "按 standards/ui/README.md 与 standards/ui/interaction.md 识别现有容器模式、token 与组件。",
   "有现有 UI 时给出 canonicalPath 与引用路径；没有时明确 greenfield 并列出缺失证据。",
   "不做设计、不写代码、不照搬其他项目模板。",
 ].join("\n") + "\n" + rulesRole;
@@ -269,7 +269,7 @@ const uiVisualReviewerRole = [
   "结论三态：PASS 只在所有检查项都有证据时给出；任何缺陷给 FAIL；浏览器或工具不可用给 NO-GATE。",
   "每条问题给 where、problem、evidence、severity；截图路径写进 screenshots。",
   "验收前读 UI 现状报告；有现有 UI 时核对设计是否对齐 canonicalPath、复用组件/token/交互；独立原型不能作为对齐证据。",
-  "按 standards/ui-design.md 检查 UI-010 容器判定表、状态矩阵、焦点/Esc、对比度与可访问性；无法验证记 NO-GATE。",
+  "按 standards/ui/review.md 与 standards/ui/interaction.md 检查 UI-M-003 容器判定表、UI-M-004/009 滚动与移动端、状态矩阵、焦点/Esc、对比度与可访问性；无法验证记 NO-GATE。",
 ].join("\n") + "\n" + rulesRole;
 
 phase("澄清需求与约束");
@@ -411,7 +411,7 @@ if (wantUi) {
   phase("UI 设计与视觉验收");
   const uiDesigner = agent("UI 设计师", uiRole);
   const uiSpec = await uiDesigner.ask<UiSpec>(
-    `想法：${idea}\n需求简报：${JSON.stringify(brief)}\n选定方案：${JSON.stringify(chosen)}\n设计文档：${designDoc.path}\nUI 现状：${JSON.stringify(uiContext)}\n\n请基于 UI 现状设计：有现有 UI 必须以 canonicalPath 为准，复用现有页面/组件/token/交互，不得照搬通用模板；greenfield 必须说明新建理由与引用来源。输出信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单，并按 ui-design.md 输出 UI-010 容器判定表。需要原型时加载 design skill，产出 HTML 原型。不要改生产代码。返回 specPath、prototypePath、summary、containerDecision、openQuestions、existingUiPaths、alignmentNotes。`,
+    `想法：${idea}\n需求简报：${JSON.stringify(brief)}\n选定方案：${JSON.stringify(chosen)}\n设计文档：${designDoc.path}\nUI 现状：${JSON.stringify(uiContext)}\n\n请基于 UI 现状设计：有现有 UI 必须以 canonicalPath 为准，复用现有页面/组件/token/交互，不得照搬通用模板；greenfield 必须说明新建理由与引用来源。输出信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单，并按 standards/ui/interaction.md 输出 UI-M-003 容器判定表（类型表单按 UI-M-019..022）。需要原型时加载 design skill，产出 HTML 原型。不要改生产代码。返回 specPath、prototypePath、summary、containerDecision、openQuestions、existingUiPaths、alignmentNotes。`,
   );
   uiSpecPath = uiSpec.specPath;
   uiPrototypePath = uiSpec.prototypePath;
@@ -419,7 +419,7 @@ if (wantUi) {
 
   const uiReviewer = agent("UI 视觉验收员", uiVisualReviewerRole);
   let verdict = await uiReviewer.ask<UiVerdict>(
-    `请对 UI 交付做独立视觉验收。\n设计说明：${uiSpecPath}\n原型：${uiPrototypePath === "" ? "（未产出，直接给 NO-GATE）" : uiPrototypePath}\nUI 现状：${JSON.stringify(uiContext)}\n\n按 spec 的验收清单逐项判定：断点 390/768/1024/1440 是否无整页横向滚动；空、加载、输入非法、求值错误、无权限、网络错误、离线、限流状态是否可切换且表现正确；键盘焦点与可访问性是否实测；设计是否对齐 canonicalPath、复用现有组件/token/交互，独立原型不能作为对齐证据；核对 UI-001..UI-010 容器选择与容器判定表。\n只读，不修改 spec、HTML 或生产代码；截图写入原型目录的 screenshots/。返回 gate、checks、screenshots、issues、notCovered。`,
+    `请对 UI 交付做独立视觉验收。\n设计说明：${uiSpecPath}\n原型：${uiPrototypePath === "" ? "（未产出，直接给 NO-GATE）" : uiPrototypePath}\nUI 现状：${JSON.stringify(uiContext)}\n\n按 spec 的验收清单逐项判定：断点 390/768/1024/1440 是否无整页横向滚动；空、加载、输入非法、求值错误、无权限、网络错误、离线、限流状态是否可切换且表现正确；键盘焦点与可访问性是否实测；设计是否对齐 canonicalPath、复用现有组件/token/交互，独立原型不能作为对齐证据；核对 UI-M-003..UI-M-009 容器规则与 UI-M-003 容器判定表。\n只读，不修改 spec、HTML 或生产代码；截图写入原型目录的 screenshots/。返回 gate、checks、screenshots、issues、notCovered。`,
   );
   for (let round = 1; round <= 2 && verdict.gate === "FAIL"; round += 1) {
     await uiDesigner.ask(

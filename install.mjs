@@ -121,7 +121,9 @@ const agentFiles = readdirSync(agentSource).filter(
 );
 const commandFiles = readdirSync(commandSource).filter((name) => name.endsWith(".md"));
 const workflowFiles = readdirSync(workflowSourceDir).filter((name) => name.endsWith(".dwf.ts"));
-const teamStandardFiles = readdirSync(teamStandardsSource).filter((name) => name.endsWith(".md"));
+const teamStandardFiles = listRelativeFiles(teamStandardsSource).filter((name) =>
+  name.endsWith(".md"),
+);
 
 const targets = [
   ...agentFiles.map((name) => ({
@@ -197,6 +199,16 @@ if (mode !== "uninstall") {
       console.log(`installed ${target.dest}`);
       changed += 1;
     }
+  }
+
+  const legacyUiStandard = join(installRoot, "standards", "ui-design.md");
+  if (mode === "check" && existsSync(legacyUiStandard)) {
+    console.log(`stale     ${legacyUiStandard}`);
+    changed += 1;
+  }
+  if (mode === "install" && existsSync(legacyUiStandard)) {
+    rmSync(legacyUiStandard, { force: true });
+    console.log(`removed   ${legacyUiStandard}`);
   }
 
   if (orgStandardsSource) {

@@ -9,7 +9,7 @@
 | L2 仓域 | 目标仓库 | `AGENTS.md`、`docs/rules/`、CI 门禁、语言约定 | 最高，覆盖下层 |
 | L1 语言包 | kernlab-dev 标准 | `org-standards/lang/<stack>/` | 语言落地细节 |
 | L0 核心 | kernlab-dev 标准 | `org-standards/core/` | 语言无关底线 |
-| UI 设计标准 | 本目录 | `ui-design.md` | 界面容器、交互、视觉、可访问性默认标准 |
+| UI 设计标准 | 本目录 | `ui/README.md` | 方向、交互、容器、无障碍、内容、评审 |
 | 团队基线 | 本目录 | `team-baseline.md` | 流程与输出纪律 |
 | 角色提示词 | `agents/*.md` | | 只补充，不覆盖以上 |
 
@@ -38,9 +38,9 @@
 | `team-perf-analyst` | `core/performance.md`、`core/development.md`（DEV-003、DEV-008） | 按技术栈选读 |
 | `team-requirements-analyst` | `core/architecture.md`、`core/development.md`、`core/review.md`、`core/documentation.md` | 按技术栈选读 |
 | `team-design-writer` | `core/architecture.md`、`core/documentation.md`、`core/review.md` | 按技术栈选读 |
-| `team-ui-designer` | `ui-design.md`、`core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
-| `team-ui-reviewer` | `ui-design.md`、`core/review.md`、`core/testing.md`、`core/documentation.md`、`core/development.md`（DEV-008） | `lang/typescript/README.md`（前端仓库） |
-| `team-ui-scout` | `ui-design.md`、`core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
+| `team-ui-designer` | `ui/README.md`、`ui/direction.md`、`ui/interaction.md`、`ui/accessibility.md`、`ui/content.md`、`ui/review.md`、`core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
+| `team-ui-reviewer` | `ui/README.md`、`ui/interaction.md`、`ui/accessibility.md`、`ui/review.md`、`core/review.md`、`core/testing.md`、`core/documentation.md`、`core/development.md`（DEV-008） | `lang/typescript/README.md`（前端仓库） |
+| `team-ui-scout` | `ui/README.md`、`ui/direction.md`、`ui/interaction.md`、`core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
 | `team-thinker` | `core/architecture.md`、`core/development.md`、`core/documentation.md` | 按需 |
 
 ## 4. 读取方式
