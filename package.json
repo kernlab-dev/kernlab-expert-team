@@ -1,9 +1,9 @@
 {
   "name": "kernlab-expert-team",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
-  "description": "ZCode 通用专家团：13 个子代理、team-dev/team-design 两条全局流水线、6 个 /team:* 命令，接入 kernlab 组织规范与 E2E 验证夹具",
+  "description": "ZCode 通用专家团：14 个子代理、team-dev/team-design 两条全局流水线、6 个 /team:* 命令，接入组织规范与 E2E 验证夹具",
   "engines": {
     "node": ">=20"
   },
