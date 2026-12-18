@@ -1,6 +1,6 @@
 /* zcode-workflow
-description: 通用专家团设计流水线：澄清需求 → 并行方案 → 选型 → 设计文档 → 独立评审 → 可选 UI 设计与视觉验收。
-whenToUse: 需求还比较模糊，或需要从几个方向里选定一个并形成可评审设计文档时使用；涉及界面的想法加 ui=true，会做独立视觉验收；纯代码实现用 team-dev。
+description: 通用专家团设计流水线：澄清需求 → 并行方案 → 选型 → 设计文档 → 独立评审 → 可选 UI 现状勘察、设计与视觉验收。
+whenToUse: 需求还比较模糊，或需要从几个方向里选定一个并形成可评审设计文档时使用；涉及界面的想法加 ui=true，会先勘察现有 UI、再做独立视觉验收；纯代码实现用 team-dev。
 args:
   answers:
     type: string
@@ -79,6 +79,29 @@ interface DesignDoc {
   openQuestions: string[];
 }
 
+interface UiContext {
+  /** existing / greenfield / mixed. */
+  kind: "existing" | "greenfield" | "mixed";
+  /** 作为对齐基准的路径；greenfield 为空字符串。 */
+  canonicalPath: string;
+  /** 原型与设计稿路径。 */
+  prototypePaths: string[];
+  /** 页面与路由路径。 */
+  pagePaths: string[];
+  /** 组件库与版本。 */
+  componentLibrary: string[];
+  /** token 与主题文件。 */
+  tokenPaths: string[];
+  /** 设计文档路径。 */
+  designDocs: string[];
+  /** 现有视觉与交互模式，带证据。 */
+  patterns: string[];
+  /** 缺失或未确认项。 */
+  gaps: string[];
+  /** path:line 或命令输出。 */
+  evidence: string[];
+}
+
 interface UiSpec {
   /** UI 设计说明文档路径。 */
   specPath: string;
@@ -86,6 +109,10 @@ interface UiSpec {
   prototypePath: string;
   /** 设计摘要。 */
   summary: string;
+  /** 引用的现有 UI 路径；greenfield 为空数组。 */
+  existingUiPaths: string[];
+  /** 如何对齐现有 UI 或为什么新建。 */
+  alignmentNotes: string;
   /** 仍未解决的设计问题。 */
   openQuestions: string[];
 }
@@ -216,11 +243,18 @@ const reviewerRole = [
 
 const uiRole = [
   "你是通用专家团的 UI/UX 设计师。",
-  "先读设计系统、组件库、token 与现有页面；不要另造视觉语言。",
+  "先读 UI 现状勘察结果（canonicalPath、页面、组件库、token）；有现有 UI 必须对齐，不得另造视觉语言或照搬通用模板。",
   "输出信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单。",
   "需要原型时加载 design skill，产出 HTML 原型到 docs/design/ui/<feature>/；原型不接真实数据。",
   "原型必须做视觉自检：至少确认 390、768、1024、1440 四个宽度无整页横向滚动，并检查空/加载/错误/无权限等关键状态；浏览器或工具不可用时标记 NO-GATE，不得写成通过。",
   "不改生产代码；目标仓库已有设计系统与规范时，以仓库约定为准。",
+].join("\n") + "\n" + rulesRole;
+
+const uiScoutRole = [
+  "你是通用专家团的 UI 现状勘察员，只读，禁止修改文件。",
+  "不要假设标准目录或通用模板；先用 rg、fd、git ls-files 定位目标仓库实际 UI 原型、页面、组件库、token 与设计文档。",
+  "有现有 UI 时给出 canonicalPath 与引用路径；没有时明确 greenfield 并列出缺失证据。",
+  "不做设计、不写代码、不照搬其他项目模板。",
 ].join("\n") + "\n" + rulesRole;
 
 const uiVisualReviewerRole = [
@@ -230,6 +264,7 @@ const uiVisualReviewerRole = [
   "键盘焦点、可访问性与关键交互必须实测；自动化无法验证的项写 NO-GATE，不得写 PASS。",
   "结论三态：PASS 只在所有检查项都有证据时给出；任何缺陷给 FAIL；浏览器或工具不可用给 NO-GATE。",
   "每条问题给 where、problem、evidence、severity；截图路径写进 screenshots。",
+  "验收前读 UI 现状报告；有现有 UI 时核对设计是否对齐 canonicalPath、复用组件/token/交互；独立原型不能作为对齐证据。",
 ].join("\n") + "\n" + rulesRole;
 
 phase("澄清需求与约束");
@@ -355,10 +390,23 @@ let uiSummary = "";
 let uiGate: "PASS" | "FAIL" | "NO-GATE" | "NOT_RUN" = "NOT_RUN";
 let uiScreenshots: string[] = [];
 if (wantUi) {
+  phase("勘察现有 UI 与设计系统");
+  const uiScout = agent("UI 现状勘察员", uiScoutRole);
+  const uiContext = await uiScout.ask<UiContext>(
+    `想法：${idea}\n需求简报：${JSON.stringify(brief)}\n设计文档：${designDoc.path}\n\n请定位当前仓库实际 UI 资产：原型与设计稿、页面与路由、组件库、token、设计文档。不要设计、不要写文件。返回 kind、canonicalPath、prototypePaths、pagePaths、componentLibrary、tokenPaths、designDocs、patterns、gaps、evidence。`,
+  );
+  report({
+    phase: "ui-context",
+    kind: uiContext.kind,
+    canonicalPath: uiContext.canonicalPath,
+    prototypePaths: uiContext.prototypePaths,
+    gaps: uiContext.gaps,
+  });
+
   phase("UI 设计与视觉验收");
   const uiDesigner = agent("UI 设计师", uiRole);
   const uiSpec = await uiDesigner.ask<UiSpec>(
-    `想法：${idea}\n需求简报：${JSON.stringify(brief)}\n选定方案：${JSON.stringify(chosen)}\n设计文档：${designDoc.path}\n\n请先读目标仓库的设计系统、组件库与现有页面，再输出 UI 设计说明：信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单。需要原型时加载 design skill，产出 HTML 原型。不要改生产代码。返回 specPath、prototypePath、summary 与 openQuestions。`,
+    `想法：${idea}\n需求简报：${JSON.stringify(brief)}\n选定方案：${JSON.stringify(chosen)}\n设计文档：${designDoc.path}\nUI 现状：${JSON.stringify(uiContext)}\n\n请基于 UI 现状设计：有现有 UI 必须以 canonicalPath 为准，复用现有页面/组件/token/交互，不得照搬通用模板；greenfield 必须说明新建理由与引用来源。输出信息架构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型、验收清单。需要原型时加载 design skill，产出 HTML 原型。不要改生产代码。返回 specPath、prototypePath、summary、openQuestions、existingUiPaths、alignmentNotes。`,
   );
   uiSpecPath = uiSpec.specPath;
   uiPrototypePath = uiSpec.prototypePath;
@@ -366,7 +414,7 @@ if (wantUi) {
 
   const uiReviewer = agent("UI 视觉验收员", uiVisualReviewerRole);
   let verdict = await uiReviewer.ask<UiVerdict>(
-    `请对 UI 交付做独立视觉验收。\n设计说明：${uiSpecPath}\n原型：${uiPrototypePath === "" ? "（未产出，直接给 NO-GATE）" : uiPrototypePath}\n\n按 spec 的验收清单逐项判定：断点 390/768/1024/1440 是否无整页横向滚动；空、加载、输入非法、求值错误、无权限、网络错误、离线、限流状态是否可切换且表现正确；键盘焦点与可访问性是否实测。\n只读，不修改 spec、HTML 或生产代码；截图写入原型目录的 screenshots/。返回 gate、checks、screenshots、issues、notCovered。`,
+    `请对 UI 交付做独立视觉验收。\n设计说明：${uiSpecPath}\n原型：${uiPrototypePath === "" ? "（未产出，直接给 NO-GATE）" : uiPrototypePath}\nUI 现状：${JSON.stringify(uiContext)}\n\n按 spec 的验收清单逐项判定：断点 390/768/1024/1440 是否无整页横向滚动；空、加载、输入非法、求值错误、无权限、网络错误、离线、限流状态是否可切换且表现正确；键盘焦点与可访问性是否实测；设计是否对齐 canonicalPath、复用现有组件/token/交互，独立原型不能作为对齐证据。\n只读，不修改 spec、HTML 或生产代码；截图写入原型目录的 screenshots/。返回 gate、checks、screenshots、issues、notCovered。`,
   );
   for (let round = 1; round <= 2 && verdict.gate === "FAIL"; round += 1) {
     await uiDesigner.ask(
@@ -392,6 +440,7 @@ if (wantUi) {
     specPath: uiSpecPath,
     prototypePath: uiPrototypePath,
     gate: uiGate,
+    canonicalPath: uiContext.canonicalPath,
     checks: verdict.checks.length,
     screenshots: uiScreenshots.length,
     notCovered: verdict.notCovered,
@@ -432,6 +481,9 @@ const verified = [
   "方案由多个独立规划视角并行提出，并由独立评委选型",
   "设计文档由独立评审员审查，修正后复查",
 ];
+if (wantUi) {
+  verified.push("UI 现状由独立只读勘察员定位，设计基于 canonicalPath");
+}
 if (wantUi && uiGate === "PASS") {
   verified.push("UI 视觉验收由独立验收员在真实浏览器中执行，结论 PASS");
 }

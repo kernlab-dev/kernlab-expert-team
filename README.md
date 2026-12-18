@@ -1,6 +1,6 @@
 # expert-team
 
-ZCode 通用专家团：13 个子代理、2 条固定流水线（开发 / 设计）、6 个斜杠命令。
+ZCode 通用专家团：14 个子代理、2 条固定流水线（开发 / 设计）、6 个斜杠命令。
 
 源码是本仓库，运行时安装到 `~/.zcode`，所以在任意工作区都能用。安装副本不要手改，改仓库后重新安装。
 
@@ -16,7 +16,7 @@ ZCode 通用专家团：13 个子代理、2 条固定流水线（开发 / 设计
 请安装 ZCode 通用专家团：
 1. 下载 https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz 到临时目录并解压；
 2. 运行 node expert-team/install.mjs；
-3. 运行 node expert-team/install.mjs --check，确认 23 个文件 0 漂移；
+3. 运行 node expert-team/install.mjs --check，确认 24 个文件 0 漂移；
 4. 告诉我安装结果，并提醒我重启 ZCode。
 如果仓库是 private，先用 gh release download <tag> --pattern expert-team.tar.gz --dir <临时目录> 下载，或 git clone 后执行 node install.mjs。
 ```
@@ -54,7 +54,7 @@ node install.mjs --check
 
 private 仓库需要先配置 Git 凭据或 `gh auth login`。
 
-安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `23 files, 0 changed` 即安装成功。安装器会自动拉取公开的组织规范快照；网络不可用时退回团队基线。
+安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `24 files, 0 changed` 即安装成功。安装器会自动拉取公开的组织规范快照；网络不可用时退回团队基线。
 
 卸载：
 
@@ -78,7 +78,7 @@ node install.mjs --uninstall
 - 安装器优先从本地克隆同步快照到 `~/.zcode/expert-team/org-standards/`；没有本地快照时自动从公开的 `kernlab-dev/.github` 下载 `standards/`，也可以用 `KERNLAB_STANDARDS_DIR` 或 `KERNLAB_STANDARDS_URL` 覆盖。
 - 规则优先级：仓库 `AGENTS.md`、`docs/rules`、CI 门禁（L2）> 组织 L1 语言包 > L0 核心 > 团队基线 > 角色提示词。
 - `standards/team-baseline.md` 只写组织标准未覆盖的流程纪律：证据、范围、评审三态、P0–P3、测试底线、安全与性能底线；技术条文一律引用规则编号。
-- 13 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
+- 14 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
 
 ## 组成
 
@@ -96,6 +96,7 @@ node install.mjs --uninstall
 | `team-design-writer` | 文档可写 | 按 `ARCH-001` 写设计文档 / ADR |
 | `team-ui-designer` | 文档与原型可写 | 页面结构、交互、状态矩阵、可访问性、组件与 token、HTML 原型 |
 | `team-ui-reviewer` | 只读（截图例外） | 真实浏览器多断点视觉验收，输出 PASS/FAIL/NO-GATE 与截图证据 |
+| `team-ui-scout` | 只读 | 定位实际 UI 原型、页面、组件库、token 与设计文档路径，产出 UI 现状报告 |
 | `team-thinker` | 只读 | 开放式讨论：复述、提问、多视角、反例、取舍，不产出需求/设计/计划 |
 
 只读角色在 frontmatter 里禁用 `Write`、`Edit`；`Bash` 仍保留给 `git`、`rg` 等只读命令，角色提示词里明确禁止写文件和破坏性测试。
@@ -159,7 +160,7 @@ CreateWorkflow saved: { name: "team-dev", args: { task: "..." } }
 /team:discover 我想给运维做一个告警收敛的东西，但还没想清楚
 ```
 
-流程：`team-requirements-analyst` 一次问 3–5 个关键问题 → 2–3 个 `team-planner` 并行提方向 → 独立评委选型 → `team-design-writer` 写设计文档 → `team-code-reviewer` 独立评审；涉及界面时自动加 `team-ui-designer`。
+流程：`team-requirements-analyst` 一次问 3–5 个关键问题 → 2–3 个 `team-planner` 并行提方向 → 独立评委选型 → `team-design-writer` 写设计文档 → `team-code-reviewer` 独立评审；涉及界面时先用 `team-ui-scout` 定位现有 UI，再让 `team-ui-designer` 基于现状设计。
 
 也可以用固定流水线：
 
@@ -175,9 +176,9 @@ CreateWorkflow saved: { name: "team-design", args: { idea: "...", ui: true } }
 /team:ui 订单详情页增加批量导出，需要空/加载/错误/无权限状态
 ```
 
-`team-ui-designer` 先读设计系统与组件库，输出页面结构、关键流程、状态矩阵、响应式、可访问性、组件与 token 选型；需要时用 `design` skill 产出 HTML 原型，不改生产代码。
+`team-ui-scout` 先定位当前项目实际 UI 原型、页面、组件库、token 与设计文档，返回 `canonicalPath` 和证据。`team-ui-designer` 基于现状设计：有现有 UI 必须对齐，不得另造视觉语言或照搬通用模板；`greenfield` 必须说明新建理由与引用来源。
 
-独立视觉验收由 `team-ui-reviewer` 执行：真实浏览器在 390/768/1024/1440 渲染原型，检查状态矩阵、键盘与可访问性，输出 **PASS / FAIL / NO-GATE** 和截图证据。NO-GATE 不算通过，必须明确列出未验证项。
+独立视觉验收由 `team-ui-reviewer` 执行：真实浏览器在 390/768/1024/1440 渲染原型，检查状态矩阵、键盘与可访问性，并核对是否对齐现有 UI，输出 **PASS / FAIL / NO-GATE** 和截图证据。NO-GATE 不算通过，必须明确列出未验证项。
 
 ### 只做方案
 
@@ -205,6 +206,7 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 
 ## 并行开发的硬约束
 
+- 所有角色先勘察目标仓库实际资产（UI 原型/页面/组件/构建命令/规范），不假设标准路径或通用模板；UI 设计必须先定位 `canonicalPath`。
 - 子代理共享同一个工作区。并行工作项的 `scope` 必须不重叠，规划师负责保证；无法拆开的项标 `independent=false` 串行执行。
 - 开发子代理不执行 `git commit`、`git push` 或分支操作。
 - 设计 / UI 角色只写文档与原型，不改生产代码；UI 原型不接真实数据，也不替代实现。
@@ -213,7 +215,7 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 
 ## 发布
 
-发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.3`；安装命令见上方快速安装。
+发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.4`；安装命令见上方快速安装。
 
 组织规范快照优先从本地同步；没有本地快照时自动从公开的 `kernlab-dev/.github` 下载 `standards/`，网络不可用则只安装团队基线，角色会注明「组织规范未安装」。
 

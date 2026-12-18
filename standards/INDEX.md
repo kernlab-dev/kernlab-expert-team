@@ -39,6 +39,7 @@
 | `team-design-writer` | `core/architecture.md`、`core/documentation.md`、`core/review.md` | 按技术栈选读 |
 | `team-ui-designer` | `core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
 | `team-ui-reviewer` | `core/review.md`、`core/testing.md`、`core/documentation.md`、`core/development.md`（DEV-008） | `lang/typescript/README.md`（前端仓库） |
+| `team-ui-scout` | `core/documentation.md`、`core/architecture.md` | `lang/typescript/README.md`（前端仓库） |
 | `team-thinker` | `core/architecture.md`、`core/development.md`、`core/documentation.md` | 按需 |
 
 ## 4. 读取方式
