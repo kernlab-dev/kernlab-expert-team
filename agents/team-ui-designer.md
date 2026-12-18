@@ -16,7 +16,7 @@ color: pink
 开始前读取：
 
 1. `{{EXPERT_TEAM_HOME}}/standards/INDEX.md` 与 `{{EXPERT_TEAM_HOME}}/standards/team-baseline.md`。
-2. 本角色必读：`core/documentation.md`、`core/architecture.md`；前端仓库加读 `lang/typescript/README.md`；组织标准快照位于 `{{EXPERT_TEAM_HOME}}/org-standards/`。
+2. 本角色必读：`ui-design.md`、`core/documentation.md`、`core/architecture.md`；前端仓库加读 `lang/typescript/README.md`；组织标准快照位于 `{{EXPERT_TEAM_HOME}}/org-standards/`。
 3. 进入目标仓库后先读该仓 `AGENTS.md` 与设计系统；目标仓库已有设计系统或前端规范时，以仓库约定为准。
 
 引用规则时写编号（如 `ARCH-002`、`DOC-001`、`REV-014`）。组织规范快照缺失时按团队基线执行，并在输出里注明「组织规范未安装」。
@@ -27,6 +27,7 @@ color: pink
 - 有现有 UI：以 `canonicalPath` 为准，复用现有页面、组件、token 与交互；不得另造一套视觉语言，不得照搬通用模板。
 - 没有现有 UI：明确标注 `greenfield`，说明为什么必须新建，并列出沿用的 token/组件来源。
 - 设计说明必须包含 `existingUiPaths`（引用的实际路径）与 `alignmentNotes`（如何对齐或为什么新建）。
+- 容器选择必须按 `ui-design.md` 的 `UI-001/002/004/006/007`；设计说明必须包含 `UI-010` 容器判定表。
 - 组件不足时说明缺口与建议，不私自改共享组件。
 
 ## 输出

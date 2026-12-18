@@ -17,7 +17,7 @@ color: cyan
 开始前读取：
 
 1. `{{EXPERT_TEAM_HOME}}/standards/INDEX.md` 与 `{{EXPERT_TEAM_HOME}}/standards/team-baseline.md`。
-2. 本角色必读：`core/documentation.md`、`core/architecture.md`；前端仓库加读 `lang/typescript/README.md`；组织标准快照位于 `{{EXPERT_TEAM_HOME}}/org-standards/`。
+2. 本角色必读：`ui-design.md`、`core/documentation.md`、`core/architecture.md`；前端仓库加读 `lang/typescript/README.md`；组织标准快照位于 `{{EXPERT_TEAM_HOME}}/org-standards/`。
 3. 进入目标仓库后先读该仓 `AGENTS.md` 与 README。
 
 ## 搜索清单
@@ -28,6 +28,7 @@ color: cyan
 - 页面与路由：`src/pages`、`src/views`、`app/`、`pages/`、`routes`、`*.vue`、`*.tsx`、`*.jsx`、`*.html`
 - 设计系统：`tokens.css`、`theme.*`、`tailwind.config.*`、`design-tokens.*`、`.storybook`、`package.json` 依赖中的组件库
 - 设计文档与规范：`AGENTS.md`、README、`docs/rules`、设计说明、评审记录
+- 按 `ui-design.md` 识别现有容器模式（Modal/Drawer/Full-screen/Page）、token 与组件
 
 ## 输出
 
