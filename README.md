@@ -16,7 +16,7 @@ ZCode 通用专家团：14 个子代理、2 条固定流水线（开发 / 设计
 请安装 ZCode 通用专家团：
 1. 下载 https://github.com/kernlab-dev/kernlab-expert-team/releases/latest/download/expert-team.tar.gz 到临时目录并解压；
 2. 运行 node expert-team/install.mjs；
-3. 运行 node expert-team/install.mjs --check，确认 24 个文件 0 漂移；
+3. 运行 node expert-team/install.mjs --check，确认 25 个文件 0 漂移；
 4. 告诉我安装结果，并提醒我重启 ZCode。
 如果仓库是 private，先用 gh release download <tag> --pattern expert-team.tar.gz --dir <临时目录> 下载，或 git clone 后执行 node install.mjs。
 ```
@@ -54,7 +54,7 @@ node install.mjs --check
 
 private 仓库需要先配置 Git 凭据或 `gh auth login`。
 
-安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `24 files, 0 changed` 即安装成功。安装器会自动拉取公开的组织规范快照；网络不可用时退回团队基线。
+安装后重启 ZCode，子代理和 `/team:*` 命令才会被发现。`--check` 输出 `25 files, 0 changed` 即安装成功。安装器会自动拉取公开的组织规范快照；网络不可用时退回团队基线。
 
 卸载：
 
@@ -79,6 +79,16 @@ node install.mjs --uninstall
 - 规则优先级：仓库 `AGENTS.md`、`docs/rules`、CI 门禁（L2）> 组织 L1 语言包 > L0 核心 > 团队基线 > 角色提示词。
 - `standards/team-baseline.md` 只写组织标准未覆盖的流程纪律：证据、范围、评审三态、P0–P3、测试底线、安全与性能底线；技术条文一律引用规则编号。
 - 14 个角色启动时读取 `standards/INDEX.md` 与 `team-baseline.md`，按 INDEX 的角色清单读对应标准册；快照缺失时报告「组织规范未安装」。
+
+## UI 设计标准
+
+`standards/ui-design.md` 是团队默认 UI 规范，UI 勘察、设计与验收都必须引用规则编号：
+
+- **容器判定**：Modal / Drawer / Full-screen Dialog / 独立页面的选择，由「任务独立性 + 是否依赖背景上下文 + 内容体量」决定，不由字段数单独决定（`UI-001`..`UI-010`）
+- **交互与状态**：空/加载/错误/无权限/冲突/离线状态、危险操作、焦点与 Esc、表单、长任务、键盘、响应式、动效（`UI-011`..`UI-020`）
+- **视觉**：token、对比度、字体、间距、图标、层级、禁止照搬模板（`UI-021`..`UI-027`）
+- **可访问性**：WCAG 2.2 AA 基线、ARIA、读屏、触控、200% 缩放（`UI-028`..`UI-033`）
+- **验收**：容器判定表、状态矩阵、可访问性；无法验证的项记 NO-GATE
 
 ## 组成
 
@@ -176,7 +186,7 @@ CreateWorkflow saved: { name: "team-design", args: { idea: "...", ui: true } }
 /team:ui 订单详情页增加批量导出，需要空/加载/错误/无权限状态
 ```
 
-`team-ui-scout` 先定位当前项目实际 UI 原型、页面、组件库、token 与设计文档，返回 `canonicalPath` 和证据。`team-ui-designer` 基于现状设计：有现有 UI 必须对齐，不得另造视觉语言或照搬通用模板；`greenfield` 必须说明新建理由与引用来源。
+`team-ui-scout` 先定位当前项目实际 UI 原型、页面、组件库、token 与设计文档，返回 `canonicalPath` 和证据。`team-ui-designer` 基于现状设计：有现有 UI 必须对齐，不得另造视觉语言或照搬通用模板；`greenfield` 必须说明新建理由与引用来源。设计说明必须包含 `UI-010` 容器判定表，并按 `standards/ui-design.md` 选择 Modal / Drawer / Full-screen / Page。
 
 独立视觉验收由 `team-ui-reviewer` 执行：真实浏览器在 390/768/1024/1440 渲染原型，检查状态矩阵、键盘与可访问性，并核对是否对齐现有 UI，输出 **PASS / FAIL / NO-GATE** 和截图证据。NO-GATE 不算通过，必须明确列出未验证项。
 
@@ -215,7 +225,7 @@ A、B 两个模块分别交给两个 team-coder 并行实现；
 
 ## 发布
 
-发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.4`；安装命令见上方快速安装。
+发布使用 Git tag + GitHub Release，归档名固定为 `expert-team.tar.gz`，并排除 `verification/`，只包含运行所需文件。当前版本：`v0.1.5`；安装命令见上方快速安装。
 
 组织规范快照优先从本地同步；没有本地快照时自动从公开的 `kernlab-dev/.github` 下载 `standards/`，网络不可用则只安装团队基线，角色会注明「组织规范未安装」。
 
